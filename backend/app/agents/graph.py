@@ -73,3 +73,166 @@ def resume_intake_graph():
     g.add_edge("await_review", "finalize")
     g.add_edge("finalize", END)
     return g.compile(checkpointer=get_checkpointer())
+
+
+# ============================================================== challenge generation
+from app.agents import challenge_agent, evaluator_agent  # noqa: E402
+from app.agents.state import ChallengeState, EvaluationState  # noqa: E402
+from app.schemas.challenge import GeneratedChallenge  # noqa: E402
+
+MAX_DESIGN_ATTEMPTS = 2
+
+
+@traced("design")
+def _challenge_design(state: ChallengeState) -> dict:
+    skill = state["skill"]
+    try:
+        result, usage = llm_structured(
+            state, "challenge_generation", GeneratedChallenge, system=challenge_agent.SYSTEM,
+            user=challenge_agent.build_prompt(skill, state["difficulty"], state.get("preferred_type"),
+                                              state.get("history", []), state.get("template_examples", [])),
+            prompt_version=challenge_agent.PROMPT_VERSION, max_tokens=6000,
+        )
+        return {"candidate": challenge_agent.to_spec(result.value, skill["slug"]), "source": result.generated_by,
+                "attempts": state.get("attempts", 0) + 1, **usage}
+    except (AIProviderNotConfigured, LLMError) as exc:
+        return {"candidate": {}, "attempts": MAX_DESIGN_ATTEMPTS, "source": "unavailable",
+                "errors": [f"AI generation unavailable: {type(exc).__name__}"]}
+
+
+@traced("validate")
+def _challenge_validate(state: ChallengeState) -> dict:
+    if not state.get("candidate"):
+        return {"validation": {"ok": False, "issues": ["no candidate"]}}
+    spec, issues = verification_agent.validate_challenge_spec(state["candidate"], set(state["valid_skills"]))
+    if spec is not None and spec.challenge_type == "sql" and spec.hidden.reference_sql:
+        from app.seed.loader import compute_sql_expected
+
+        cols, rows = compute_sql_expected(spec.hidden.sql_setup or "", spec.hidden.reference_sql)
+        spec.hidden.expected_columns, spec.hidden.expected_rows = cols, rows
+    return {"validation": {"ok": spec is not None, "issues": issues},
+            "final_spec": spec.model_dump() if spec else {}, "retries": 0 if spec else 1}
+
+
+def _after_validate(state: ChallengeState) -> str:
+    if state["validation"]["ok"]:
+        return "done"
+    if state.get("attempts", 0) < MAX_DESIGN_ATTEMPTS:
+        return "retry"
+    return "fallback"
+
+
+@traced("template_fallback")
+def _challenge_fallback(state: ChallengeState) -> dict:
+    examples = state.get("template_examples", [])
+    if not examples:
+        return {"final_spec": {}, "source": "none"}
+    return {"final_spec": examples[0], "source": f"template:{examples[0].get('slug', '')}"}
+
+
+@lru_cache
+def challenge_generation_graph():
+    g = StateGraph(ChallengeState)
+    g.add_node("design", _challenge_design, retry_policy=NODE_RETRY)
+    g.add_node("validate", _challenge_validate)
+    g.add_node("template_fallback", _challenge_fallback)
+    g.add_edge(START, "design")
+    g.add_edge("design", "validate")
+    g.add_conditional_edges("validate", _after_validate,
+                            {"done": END, "retry": "design", "fallback": "template_fallback"})
+    g.add_edge("template_fallback", END)
+    return g.compile(checkpointer=get_checkpointer())
+
+
+# ============================================================== assessment evaluation
+
+
+@traced("rubric")
+def _eval_rubric(state: EvaluationState) -> dict:
+    """Only for AI-graded criteria (written answers). Deterministic criteria were scored in the service."""
+    det = dict(state["deterministic"])
+    ai_criteria = [c for c in state["challenge"]["rubric"] if c["method"] == "ai"]
+    if not ai_criteria:
+        return {}
+    answer = state["submission"].get("text", "")
+    try:
+        result, usage = llm_structured(
+            state, "assessment_feedback", evaluator_agent.RubricEvaluation, system=evaluator_agent.RUBRIC_SYSTEM,
+            user=evaluator_agent.rubric_prompt(state["challenge"], answer),
+            prompt_version=evaluator_agent.PROMPT_VERSION_RUBRIC,
+        )
+        ratings = {r.criterion.strip().lower(): max(0.0, min(1.0, r.score)) for r in result.value.criteria}
+        notes = {r.criterion.strip().lower(): r.justification for r in result.value.criteria}
+        det["ai_ratings"] = {c["criterion"]: {"score": ratings.get(c["criterion"].lower(), 0.0),
+                                              "notes": notes.get(c["criterion"].lower(), "")} for c in ai_criteria}
+        det["key_points_covered"] = result.value.key_points_covered
+        det["key_points_missing"] = result.value.key_points_missing
+        det["language_quality_note"] = result.value.language_quality_note
+        det["evaluator"] = result.generated_by
+        det["confidence"] = max(0.0, min(1.0, result.value.confidence)) * 0.9
+        return {"deterministic": det, **usage}
+    except (AIProviderNotConfigured, LLMError):
+        covered, missing = evaluator_agent.keyword_coverage(state["challenge"].get("key_points", []), answer)
+        ratio = len(covered) / max(1, len(covered) + len(missing))
+        det["ai_ratings"] = {c["criterion"]: {"score": round(ratio, 3),
+                                              "notes": "Keyword-coverage heuristic (no AI provider configured)."}
+                             for c in ai_criteria}
+        det["key_points_covered"], det["key_points_missing"] = covered, missing
+        det["evaluator"] = "keyword-heuristic"
+        det["confidence"] = 0.4
+        return {"deterministic": det, "errors": ["AI rubric evaluation unavailable; used keyword heuristic"]}
+
+
+@traced("score")
+def _eval_score(state: EvaluationState) -> dict:
+    """Final score = Σ weight × criterion score (pure Python)."""
+    det = dict(state["deterministic"])
+    criteria = []
+    for c in state["challenge"]["rubric"]:
+        if c["method"] == "ai":
+            r = det.get("ai_ratings", {}).get(c["criterion"], {"score": 0.0, "notes": ""})
+            s, notes = r["score"], r["notes"]
+        else:
+            s = det.get("criterion_scores", {}).get(c["criterion"], 0.0)
+            notes = det.get("criterion_notes", {}).get(c["criterion"], "")
+        criteria.append({"criterion": c["criterion"], "weight": c["weight"], "method": c["method"],
+                         "score": round(s, 4), "notes": notes})
+    det["criteria"] = criteria
+    det["score"] = round(sum(c["weight"] * c["score"] for c in criteria), 4)
+    return {"deterministic": det}
+
+
+@traced("feedback")
+def _eval_feedback(state: EvaluationState) -> dict:
+    det = state["deterministic"]
+    safe = {k: det.get(k) for k in ("score", "criteria", "tests", "sql", "key_points_covered", "key_points_missing",
+                                    "execution_error", "static")}
+    try:
+        result, usage = llm_structured(
+            state, "assessment_feedback", evaluator_agent.Feedback,
+            system=evaluator_agent.feedback_system(state.get("language", "en")),
+            user=evaluator_agent.feedback_prompt(state["challenge"], safe, state["submission"].get("text", "")[:4000]),
+            prompt_version=evaluator_agent.PROMPT_VERSION_FEEDBACK,
+        )
+        fb = result.value.model_dump()
+        issues = verification_agent.verify_feedback(fb, {"passed": det["score"] >= 0.8})
+        if issues:
+            fb = evaluator_agent.rule_feedback(det).model_dump()
+            return {"feedback": {**fb, "generated_by": "rules", "verification_issues": issues}, **usage}
+        return {"feedback": {**fb, "generated_by": result.generated_by}, **usage}
+    except (AIProviderNotConfigured, LLMError):
+        fb = evaluator_agent.rule_feedback(det).model_dump()
+        return {"feedback": {**fb, "generated_by": "rules"}}
+
+
+@lru_cache
+def assessment_evaluation_graph():
+    g = StateGraph(EvaluationState)
+    g.add_node("rubric", _eval_rubric, retry_policy=NODE_RETRY)
+    g.add_node("score", _eval_score)
+    g.add_node("feedback", _eval_feedback, retry_policy=NODE_RETRY)
+    g.add_edge(START, "rubric")
+    g.add_edge("rubric", "score")
+    g.add_edge("score", "feedback")
+    g.add_edge("feedback", END)
+    return g.compile(checkpointer=get_checkpointer())

@@ -144,3 +144,23 @@ def make_client(app_instance):
     yield _make
     for c in clients:
         c.close()
+
+
+@pytest.fixture
+def sandbox(monkeypatch):
+    """Route sandbox calls to the real sandbox service app (in-process TestClient, separate child processes)."""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sandbox"))
+    from sandbox_service.main import app as sandbox_app
+
+    sb = TestClient(sandbox_app)
+
+    def _post(path, payload):
+        r = sb.post(path, json=payload)
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    monkeypatch.setattr("app.sandbox.client._post", _post)
+    return sb

@@ -30,6 +30,8 @@ class ResumeIntakeState(BaseState, total=False):
 
 
 class ChallengeState(BaseState, total=False):
+    skill: dict
+    valid_skills: list[str]
     skill_slug: str
     track_slug: str | None
     difficulty: int
