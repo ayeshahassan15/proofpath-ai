@@ -1,0 +1,97 @@
+# Local full stack: docker compose up --build   →  http://localhost:3000
+# Copy .env.example to .env first. Never commit .env.
+name: proofpath
+
+x-backend-env: &backend-env
+  ENVIRONMENT: ${ENVIRONMENT:-development}
+  SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+  TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
+  DATABASE_URL: postgresql+psycopg://proofpath:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/proofpath
+  REDIS_URL: redis://redis:6379/0
+  FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+  SANDBOX_URL: http://sandbox:8100
+  SANDBOX_TOKEN: ${SANDBOX_TOKEN:?set SANDBOX_TOKEN in .env}
+  EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-local}
+  DEMO_MODE: ${DEMO_MODE:-false}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+  LLM_DEFAULT_PROVIDER: ${LLM_DEFAULT_PROVIDER:-}
+  GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+  GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_FROM: ${SMTP_FROM:-}
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: proofpath
+      POSTGRES_USER: proofpath
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U proofpath -d proofpath"]
+      interval: 5s
+      retries: 20
+    networks: [data]
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [data]
+
+  sandbox:
+    build: ./sandbox
+    environment:
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN:?set SANDBOX_TOKEN in .env}
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: 768m
+    cpus: 1.0
+    networks: [sandbox]   # internal network: no internet access
+
+  backend:
+    build: ./backend
+    environment: *backend-env
+    volumes: [uploads:/app/storage/uploads]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+      sandbox: {condition: service_started}
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [data, sandbox, web]
+
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.workers.run"]
+    environment: {<<: *backend-env, RUN_MIGRATIONS: "0"}
+    healthcheck: {disable: true}
+    volumes: [uploads:/app/storage/uploads]
+    depends_on:
+      backend: {condition: service_healthy}
+    networks: [data, sandbox, web]
+
+  frontend:
+    build:
+      context: ./frontend
+      args: {BACKEND_URL: http://backend:8000}
+    depends_on:
+      backend: {condition: service_healthy}
+    ports: ["127.0.0.1:3000:3000"]
+    networks: [web]
+
+networks:
+  data: {}
+  web: {}
+  sandbox: {internal: true}
+
+volumes:
+  pgdata: {}
+  uploads: {}

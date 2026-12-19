@@ -1,0 +1,79 @@
+# Render Blueprint for the backend (API, worker, sandbox, Postgres, Redis). Not yet deployed: see docs/DEPLOYMENT.md.
+# Secrets marked `sync: false` are entered in the Render dashboard; they are never stored in this file.
+databases:
+  - name: proofpath-db
+    databaseName: proofpath
+    user: proofpath
+    plan: basic-256mb
+
+services:
+  - type: keyvalue
+    name: proofpath-redis
+    plan: starter
+    ipAllowList: []
+
+  - type: pserv
+    name: proofpath-sandbox
+    runtime: docker
+    dockerContext: ./sandbox
+    dockerfilePath: ./sandbox/Dockerfile
+    plan: starter
+    envVars:
+      - key: SANDBOX_TOKEN
+        sync: false
+
+  - type: web
+    name: proofpath-api
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    plan: starter
+    healthCheckPath: /api/health
+    envVars: &api-env
+      - key: ENVIRONMENT
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase: {name: proofpath-db, property: connectionString}
+      - key: REDIS_URL
+        fromService: {type: keyvalue, name: proofpath-redis, property: connectionString}
+      - key: SANDBOX_URL
+        sync: false   # http://<proofpath-sandbox internal host>:8100
+      - key: SANDBOX_TOKEN
+        sync: false
+      - key: FRONTEND_URL
+        sync: false   # e.g. https://proofpath.vercel.app
+      - key: EMBEDDING_PROVIDER
+        value: local
+      - key: DEMO_MODE
+        value: "false"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+
+  - type: worker
+    name: proofpath-worker
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    dockerCommand: python -m app.workers.run
+    plan: starter
+    envVars: *api-env

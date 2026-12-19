@@ -21,7 +21,7 @@ from pathlib import Path
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-from app.seed.resources import RESOURCES  # noqa: E402
+from app.seed.resources import RESOURCES
 
 HEADERS = {"User-Agent": "ProofPath-link-checker/1.0 (curated resource catalogue check)"}
 

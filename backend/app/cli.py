@@ -40,13 +40,12 @@ def main(argv: list[str]) -> int:
             if not args:
                 print("usage: create-admin EMAIL")
                 return 1
+            from pydantic import EmailStr, TypeAdapter, ValidationError
             from sqlalchemy import select
 
             from app.core.security import validate_password_strength
             from app.models import User
             from app.services import auth_service
-
-            from pydantic import EmailStr, TypeAdapter, ValidationError
 
             try:
                 email = TypeAdapter(EmailStr).validate_python(args[0]).lower()

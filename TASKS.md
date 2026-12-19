@@ -14,8 +14,8 @@ Legend: `[x]` done and verified · `[~]` partly done (see note) · `[ ]` not sta
 - [x] Authentication (register, login, logout, sessions, verify email, reset password, roles)
 - [x] Health endpoints
 - [x] Frontend skeleton (Next.js App Router, design tokens, light/dark theme, i18n, layout, auth pages)
-- [ ] Dockerfiles + docker-compose
-- [ ] CI workflow
+- [x] Dockerfiles + docker-compose (written; not built here because Docker is not installed; CI builds them)
+- [x] CI workflow (.github/workflows/ci.yml; first run happens on push)
 - [x] Basic tests (backend: 59 passing; sandbox: 6 passing, 1 Linux-only skipped; frontend: 27 unit tests)
 
 ## Phase 2 — Career intelligence
@@ -69,8 +69,8 @@ Legend: `[x]` done and verified · `[~]` partly done (see note) · `[ ]` not sta
 - [~] Security + accessibility review (docs/SECURITY.md, dependency audits clean; axe accessibility test written but not yet run: this PC ran out of memory, it will run in CI)
 
 ## Phase 9 — Deployment
-- [ ] Production configuration + deploy workflows + docs
-- [ ] Live deployment (needs hosting accounts)
+- [x] Production configuration, render.yaml, Vercel setup, docs/DEPLOYMENT.md
+- [ ] Live deployment (needs the owner's Vercel and Render accounts)
 
 ## Phase 10 — Polish & final report
 - [ ] Final sweep and report
