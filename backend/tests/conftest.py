@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import tempfile
 
 os.environ["ENVIRONMENT"] = "test"
 os.environ.setdefault("TEST_DATABASE_URL", "postgresql+psycopg://postgres@localhost:5432/proofpath_test")
@@ -10,7 +11,7 @@ os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
 os.environ["SECRET_KEY"] = "test-secret-key-for-unit-tests-only"
 os.environ["RATE_LIMIT_AUTH"] = "10000"
 os.environ["RATE_LIMIT_AI"] = "10000"
-os.environ["UPLOAD_DIR"] = os.path.join(os.path.dirname(__file__), ".uploads")
+os.environ["UPLOAD_DIR"] = os.path.join(tempfile.gettempdir(), "proofpath-test-uploads")
 for key in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "REDIS_URL", "SMTP_HOST",
             "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"):
     os.environ.pop(key, None)

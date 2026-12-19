@@ -41,3 +41,6 @@ Thumbs.db
 .vscode/
 *.log
 tmp/
+
+# Test artefacts
+backend/tests/.uploads/
