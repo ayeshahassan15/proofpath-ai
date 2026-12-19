@@ -56,6 +56,9 @@ class Settings(BaseSettings):
     openai_embedding_model: str = "text-embedding-3-small"
     gemini_embedding_model: str = "gemini-embedding-001"
 
+    # Demo mode: enables one-click sign-in to a clearly labelled demo account (POST /api/v1/auth/demo)
+    demo_mode: bool = False
+
     # GitHub OAuth
     github_client_id: str | None = None
     github_client_secret: str | None = None

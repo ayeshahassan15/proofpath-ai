@@ -96,6 +96,25 @@ def login(body: LoginRequest, request: Request, response: Response, db: Session 
     return AuthResponse(user=user_out(user), csrf_token=csrf)
 
 
+@router.post("/demo", response_model=AuthResponse)
+def demo_login(request: Request, response: Response, db: Session = Depends(get_db)):
+    """One-click sign-in to the labelled demo account. Only when DEMO_MODE=true and the demo was seeded."""
+    from app.services.demo_service import get_demo_user
+
+    if not get_settings().demo_mode:
+        raise NotFoundError("Demo mode is not enabled on this server")
+    limit_by_ip(request, "auth:demo", get_settings().rate_limit_auth)
+    user = get_demo_user(db)
+    if user is None:
+        raise NotFoundError("The demo account has not been created (run: python -m app.cli seed-demo)")
+    issued = auth_service.create_session(
+        db, user, ip_hash=hash_identifier(client_ip(request)), user_agent=request.headers.get("user-agent")
+    )
+    db.commit()
+    csrf = _set_auth_cookies(response, issued.token)
+    return AuthResponse(user=user_out(user), csrf_token=csrf)
+
+
 @router.post("/logout", response_model=Message)
 def logout(response: Response, current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
     auth_service.revoke_session(db, current.session.id, current.user.id)
