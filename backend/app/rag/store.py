@@ -132,7 +132,14 @@ def search(db: Session, query: str, *, user_id: uuid.UUID | None = None, k: int 
         stmt = stmt.where(RetrievalDocument.doc_type == doc_type)
 
     if VECTOR_STATE["backend"] == "pgvector" and db.bind is not None and db.bind.dialect.name == "postgresql":
-        stmt = stmt.order_by(DocumentChunk.embedding.cosine_distance(qvec.tolist())).limit(k * 4)
+        # The column is a TypeDecorator (JSON fallback), so pgvector's comparator methods are not attached to it;
+        # use the cosine-distance operator directly.
+        from pgvector.sqlalchemy import Vector
+        from sqlalchemy import Float, cast
+
+        distance = DocumentChunk.embedding.op("<=>", return_type=Float)(
+            cast(qvec.tolist(), Vector(VECTOR_STATE["dim"])))
+        stmt = stmt.order_by(distance).limit(k * 4)
     else:
         stmt = stmt.limit(MAX_CANDIDATES)
     rows = db.execute(stmt).all()

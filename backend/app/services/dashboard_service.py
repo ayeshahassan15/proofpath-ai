@@ -75,7 +75,7 @@ def dashboard(db: Session, user_id: uuid.UUID) -> dict:
         actions.append({"kind": "plan", "title": "Generate your learning plan", "link": "/app/learning"})
     if gap:
         for p in gap["priorities"][:3]:
-            actions.append({"kind": "skill", "title": p["next_action"], "skill": p["slug"],
+            actions.append({"kind": "skill", "title": f"{p['name']}: {p['next_action']}", "skill": p["slug"],
                             "link": f"/app/skills/{p['slug']}"})
     if not projects and track:
         actions.append({"kind": "project", "title": "Start a portfolio project", "link": "/app/projects"})

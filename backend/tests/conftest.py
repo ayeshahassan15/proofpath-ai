@@ -36,6 +36,14 @@ from app.llm import registry  # noqa: E402
 @pytest.fixture(scope="session")
 def engine():
     eng = get_engine()
+    if os.environ.get("TEST_PGVECTOR") == "1":  # CI: exercise the native pgvector column and search path
+        from sqlalchemy import text
+
+        from app.database.session import detect_vector_backend
+
+        with eng.begin() as conn:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        assert detect_vector_backend(eng) == "pgvector"
     with eng.begin() as conn:
         Base.metadata.drop_all(conn)
         Base.metadata.create_all(conn)

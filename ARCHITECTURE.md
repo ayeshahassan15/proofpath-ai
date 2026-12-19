@@ -31,7 +31,7 @@ flowchart LR
   end
   subgraph Backend["Backend (Render / Docker)"]
     API[FastAPI modular monolith]
-    WK[Background worker<br/>Redis queue]
+    WK[Background worker<br/>Postgres job queue]
     LG[LangGraph workflows]
     LLM[LLM provider layer]
     RAG[RAG retrieval]
@@ -39,7 +39,7 @@ flowchart LR
   end
   SB[Code sandbox service<br/>no network, CPU/mem/time limits]
   PG[(PostgreSQL + pgvector)]
-  RD[(Redis)]
+  RD[(Redis<br/>rate limits)]
   EXT[OpenAI / Anthropic / Gemini<br/>GitHub API / ESCO / O*NET]
 
   UI --> NX --> API
@@ -48,7 +48,6 @@ flowchart LR
   API --> ML
   API --> PG
   API --> RD
-  WK --> RD
   WK --> PG
   API -->|grading requests| SB
   API --> EXT

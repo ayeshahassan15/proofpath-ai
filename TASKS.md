@@ -73,4 +73,5 @@ Legend: `[x]` done and verified · `[~]` partly done (see note) · `[ ]` not sta
 - [ ] Live deployment (needs the owner's Vercel and Render accounts)
 
 ## Phase 10 — Polish & final report
+- [x] README (real screenshots), docs/DATABASE.md, docs/ML.md
 - [ ] Final sweep and report
