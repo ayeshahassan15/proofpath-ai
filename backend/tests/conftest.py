@@ -67,6 +67,14 @@ def clean_db(engine, seeded):
         # user-private retrieval docs
         conn.execute(text("DELETE FROM retrieval_documents WHERE owner_user_id IS NOT NULL"))
         conn.execute(text("DELETE FROM challenges WHERE created_for_user_id IS NOT NULL"))
+    # TRUNCATE ... CASCADE also empties tables that reference users (e.g. the knowledge base); restore it.
+    with SessionLocal() as db:
+        from app.models import RetrievalDocument
+        from app.rag.store import index_resources
+
+        if db.query(RetrievalDocument).count() == 0:
+            index_resources(db)
+            db.commit()
     rate_limit.reset_memory()
     registry.reset_providers()
 

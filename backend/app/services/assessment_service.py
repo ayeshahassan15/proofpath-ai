@@ -390,6 +390,10 @@ def submit(db: Session, user_id: uuid.UUID, attempt_id: uuid.UUID, payload: dict
                  "evaluator": evaluator, "challenge_type": ch.challenge_type},
     )
     record_activity(db, user_id, "assessment_submitted", att.id, score=score, skill=ch.skill.slug)
+    db.flush()
+    from app.services.learning_service import on_skill_evidence
+
+    on_skill_evidence(db, user_id, ch.skill.slug)
     db.commit()
     db.refresh(result)
     return result

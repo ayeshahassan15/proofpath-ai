@@ -47,7 +47,7 @@ def github_mock(monkeypatch):
 
 def connect(client):
     client.register()
-    client.post("/api/v1/onboarding", json={"target_track": "python-backend", "experience_level": "beginner"})
+    client.post("/api/v1/onboarding", json={"target_track": "python-backend-developer", "experience_level": "beginner"})
     r = client.post("/api/v1/github/token", json={"token": "ghp_testtoken_1234567890abcdef"})
     assert r.status_code == 200, r.text
     return r

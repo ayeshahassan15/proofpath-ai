@@ -54,22 +54,29 @@ class EvaluationState(BaseState, total=False):
 
 
 class PlanState(BaseState, total=False):
-    track_slug: str
+    track: dict
     gaps: list[dict]
+    sequence: list[str]
+    skills: dict[str, dict]
     weekly_hours: int
     learning_styles: list[str]
-    history: list[dict]
+    objective: str | None
     resources: dict[str, list[dict]]
+    challenges: dict[str, list[dict]]
     plan: dict
-    adaptations: list[dict]
+    verification: dict
 
 
 class ProjectState(BaseState, total=False):
-    track_slug: str
+    track: dict
     gap_skills: list[str]
-    resources: dict[str, list[dict]]
+    valid_skills: list[str]
+    resources: dict[str, dict]
+    templates: list[dict]
+    candidate: dict
     project: dict
     source: str
+    verification: dict
 
 
 class StrategistState(BaseState, total=False):

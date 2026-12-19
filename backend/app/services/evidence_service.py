@@ -84,9 +84,13 @@ def recompute_status(db: Session, us: UserSkill) -> UserSkill:
     evidence = [e for e in db.scalars(
         select(SkillEvidence).where(SkillEvidence.user_skill_id == us.id, SkillEvidence.deleted_at.is_(None))
     )]
-    demos = [e for e in evidence if e.strength == "demonstration" and e.score is not None]
+    # Written answers scored only by the keyword heuristic (no AI provider) are too weak to count as a
+    # demonstration; they are treated as supporting evidence instead.
+    weak = [e for e in evidence if e.strength == "demonstration" and (e.details or {}).get("evaluator")
+            == "keyword-heuristic"]
+    demos = [e for e in evidence if e.strength == "demonstration" and e.score is not None and e not in weak]
     reviews = [e for e in evidence if e.strength == "review"]
-    supporting = [e for e in evidence if e.strength == "supporting"]
+    supporting = [e for e in evidence if e.strength == "supporting"] + weak
     claims = [e for e in evidence if e.strength == "claim"]
 
     best = max((e.score for e in demos), default=None)

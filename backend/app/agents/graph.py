@@ -11,9 +11,9 @@ from functools import lru_cache
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
-from app.agents import profile_agent, verification_agent
+from app.agents import planner_agent, profile_agent, project_agent, verification_agent
 from app.agents.runtime import NODE_RETRY, get_checkpointer, llm_structured, traced
-from app.agents.state import ResumeIntakeState
+from app.agents.state import PlanState, ProjectState, ResumeIntakeState
 from app.core.exceptions import AIProviderNotConfigured
 from app.database.session import session_scope
 from app.llm.base import LLMError
@@ -235,4 +235,99 @@ def assessment_evaluation_graph():
     g.add_edge("rubric", "score")
     g.add_edge("score", "feedback")
     g.add_edge("feedback", END)
+    return g.compile(checkpointer=get_checkpointer())
+
+
+# ============================================================== learning plan
+
+
+@traced("draft")
+def _plan_draft(state: PlanState) -> dict:
+    plan = planner_agent.draft_plan(track=state["track"], gaps=state["gaps"], sequence=state["sequence"],
+                                    skills=state["skills"], resources=state["resources"],
+                                    challenges=state["challenges"], weekly_hours=state["weekly_hours"],
+                                    styles=state.get("learning_styles", []))
+    return {"plan": plan}
+
+
+@traced("personalise")
+def _plan_personalise(state: PlanState) -> dict:
+    plan = state["plan"]
+    if not plan["milestones"]:
+        return {"verification": {"issues": [], "personalised": False}}
+    catalogue = {r["id"]: r for rs in state["resources"].values() for r in rs}
+    try:
+        result, usage = llm_structured(
+            state, "learning_plan", planner_agent.PlanPersonalisation, system=planner_agent.SYSTEM,
+            user=planner_agent.personalisation_prompt(plan, catalogue, state.get("language", "en"),
+                                                      state.get("objective")),
+            prompt_version=planner_agent.PROMPT_VERSION,
+        )
+    except (AIProviderNotConfigured, LLMError) as exc:
+        return {"verification": {"issues": [], "personalised": False},
+                "errors": [f"Plan personalisation unavailable: {type(exc).__name__}"]}
+    new_plan, issues = planner_agent.apply_personalisation(plan, result.value)
+    personalised = new_plan is not plan
+    if personalised:
+        new_plan["generated_by"] = f"planner-rules+{result.generated_by}"
+    return {"plan": new_plan, "verification": {"issues": issues, "personalised": personalised}, **usage}
+
+
+@lru_cache
+def learning_plan_graph():
+    g = StateGraph(PlanState)
+    g.add_node("draft", _plan_draft)
+    g.add_node("personalise", _plan_personalise, retry_policy=NODE_RETRY)
+    g.add_edge(START, "draft")
+    g.add_edge("draft", "personalise")
+    g.add_edge("personalise", END)
+    return g.compile(checkpointer=get_checkpointer())
+
+
+# ============================================================== portfolio project design
+
+
+@traced("design")
+def _project_design(state: ProjectState) -> dict:
+    try:
+        result, usage = llm_structured(
+            state, "portfolio_project", project_agent.GeneratedProject, system=project_agent.DESIGN_SYSTEM,
+            user=project_agent.design_prompt(state["track"], state["gap_skills"], state["valid_skills"],
+                                             state["resources"], state.get("language", "en"), state["templates"]),
+            prompt_version=project_agent.PROMPT_VERSION_DESIGN, max_tokens=6000,
+        )
+        return {"candidate": result.value.model_dump(), "source": result.generated_by, **usage}
+    except (AIProviderNotConfigured, LLMError) as exc:
+        return {"candidate": {}, "source": "unavailable",
+                "errors": [f"AI project design unavailable: {type(exc).__name__}"]}
+
+
+@traced("validate")
+def _project_validate(state: ProjectState) -> dict:
+    if not state.get("candidate"):
+        return {"verification": {"ok": False, "issues": ["no candidate"]}}
+    project, issues = project_agent.validate_project(state["candidate"], set(state["valid_skills"]),
+                                                     set(state["resources"]))
+    return {"verification": {"ok": project is not None, "issues": issues}, "project": project or {}}
+
+
+@traced("template_fallback")
+def _project_fallback(state: ProjectState) -> dict:
+    t = project_agent.choose_template(state["templates"], state["track"]["slug"], state["gap_skills"])
+    if t is None:
+        return {"project": {}, "source": "none"}
+    return {"project": t, "source": f"template:{t['slug']}"}
+
+
+@lru_cache
+def project_design_graph():
+    g = StateGraph(ProjectState)
+    g.add_node("design", _project_design, retry_policy=NODE_RETRY)
+    g.add_node("validate", _project_validate)
+    g.add_node("template_fallback", _project_fallback)
+    g.add_edge(START, "design")
+    g.add_edge("design", "validate")
+    g.add_conditional_edges("validate", lambda s: "done" if s["verification"]["ok"] else "fallback",
+                            {"done": END, "fallback": "template_fallback"})
+    g.add_edge("template_fallback", END)
     return g.compile(checkpointer=get_checkpointer())

@@ -16,7 +16,7 @@ Legend: `[x]` done and verified · `[~]` partly done (see note) · `[ ]` not sta
 - [ ] Frontend skeleton (design tokens, theme, i18n, layout, auth pages)
 - [ ] Dockerfiles + docker-compose
 - [ ] CI workflow
-- [x] Basic tests (backend: 35 passing; sandbox: 6 passing, 1 Linux-only skipped)
+- [x] Basic tests (backend: 45 passing; sandbox: 6 passing, 1 Linux-only skipped)
 
 ## Phase 2 — Career intelligence
 - [x] Career track taxonomy seed (3 tracks)
@@ -40,9 +40,9 @@ Legend: `[x]` done and verified · `[~]` partly done (see note) · `[ ]` not sta
 - [ ] Assessment workspace + results UI
 
 ## Phase 5 — Learning & projects
-- [ ] Learning resources + RAG
-- [ ] Adaptive learning plans + roadmap UI
-- [ ] Portfolio projects, milestones, submissions, evaluation
+- [~] Learning resources + RAG (hybrid search with local hashing embeddings; pgvector path written but not run here because the extension is not installed; OpenAI/Gemini embeddings not tested without keys)
+- [~] Adaptive learning plans + roadmap UI (API, planner graph and adaptation rules done; UI pending)
+- [~] Portfolio projects, milestones, submissions, evaluation (API, templates, AI evaluation with caps, human review done; UI pending)
 
 ## Phase 6 — Multilingual
 - [ ] 7 UI languages, RTL

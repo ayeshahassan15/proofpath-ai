@@ -155,5 +155,8 @@ def seed_reference_data(db: Session) -> dict[str, int]:
                         for m in set(DEFAULT_MODELS[name].values())},
             ))
     db.flush()
+    from app.rag.store import index_resources
+
+    counts["indexed_resources"] = index_resources(db)
     logger.info("seed complete %s", counts)
     return counts

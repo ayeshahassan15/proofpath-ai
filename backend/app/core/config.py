@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     # Embeddings
     embedding_provider: str = "hashing"  # hashing | openai | gemini
     embedding_dim: int = 384
+    openai_embedding_model: str = "text-embedding-3-small"
+    gemini_embedding_model: str = "gemini-embedding-001"
 
     # GitHub OAuth
     github_client_id: str | None = None
