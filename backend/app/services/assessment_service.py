@@ -394,6 +394,10 @@ def submit(db: Session, user_id: uuid.UUID, attempt_id: uuid.UUID, payload: dict
     from app.services.learning_service import on_skill_evidence
 
     on_skill_evidence(db, user_id, ch.skill.slug)
+    from app.services.notification_service import notify
+
+    notify(db, user_id, "assessment_result", f"Result: {ch.title}", f"You scored {score:.0%}.",
+           f"/app/assessments/attempts/{att.id}")
     db.commit()
     db.refresh(result)
     return result

@@ -148,6 +148,10 @@ def adapt_path(db: Session, path: LearningPath) -> list[dict]:
         m.status, m.target_week = n["status"], n["target_week"]
         m.estimated_hours, m.adaptation_note = n["estimated_hours"], n["adaptation_note"]
     if changes:
+        from app.services.notification_service import notify
+
+        notify(db, path.user_id, "plan_adapted", "Your learning plan was updated",
+               "; ".join(c["reason"] for c in changes)[:1000], f"/app/learning/{path.id}")
         r = dict(path.rationale)
         r["adaptations"] = [*r.get("adaptations", []), *({**c, "at": utcnow().isoformat()} for c in changes)][-50:]
         path.rationale = r

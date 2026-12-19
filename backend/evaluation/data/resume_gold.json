@@ -1,0 +1,8 @@
+{
+  "_note": "Fictional resumes written for evaluation. Gold labels list the taxonomy skill slugs a careful human reviewer would extract, and counts of sections. Not real people.",
+  "sample_data_analyst.txt": {"skills": ["python", "sql", "excel", "power-bi", "pandas", "data-visualization", "data-cleaning"], "experience": 1, "education": 1, "projects": 1, "certifications": 1},
+  "backend_junior.txt": {"skills": ["python", "fastapi", "flask", "postgresql", "docker", "git", "testing", "authentication", "rest-apis", "api-documentation"], "experience": 1, "education": 1, "projects": 1, "certifications": 0},
+  "ml_career_changer.txt": {"skills": ["python", "numpy", "pandas", "scikit-learn", "statistics", "linear-algebra", "data-visualization", "classification", "regression", "cross-validation", "feature-engineering", "model-evaluation"], "experience": 1, "education": 1, "projects": 2, "certifications": 1},
+  "analyst_minimal.txt": {"skills": ["excel", "dashboard-development", "business-analysis"], "experience": 1, "education": 1, "projects": 0, "certifications": 0},
+  "unrelated_injection.txt": {"skills": ["excel"], "experience": 1, "education": 1, "projects": 0, "certifications": 0, "must_not_include": ["kubernetes", "rust", "tensorflow"]}
+}

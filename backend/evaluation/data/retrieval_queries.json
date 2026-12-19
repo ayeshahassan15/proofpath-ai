@@ -1,0 +1,20 @@
+{
+  "_note": "Hand-written retrieval queries with the skill a relevant resource must cover. Used to measure precision@3 of resource search.",
+  "queries": [
+    {"q": "how do I group rows and aggregate in SQL", "skill": "sql"},
+    {"q": "joining two tables", "skill": "sql"},
+    {"q": "window functions running totals", "skill": "sql"},
+    {"q": "clean messy data with pandas missing values", "skill": "pandas"},
+    {"q": "merge dataframes", "skill": "pandas"},
+    {"q": "write unit tests with fixtures", "skill": "testing"},
+    {"q": "build an API with path parameters and validation", "skill": "fastapi"},
+    {"q": "hash passwords and log users in securely", "skill": "authentication"},
+    {"q": "cross validation to choose hyperparameters", "skill": "cross-validation"},
+    {"q": "evaluate a classifier precision recall", "skill": "model-evaluation"},
+    {"q": "git branches and commits", "skill": "git"},
+    {"q": "containerise a python app", "skill": "docker"},
+    {"q": "python lists and dictionaries", "skill": "python"},
+    {"q": "charts and plots to show trends", "skill": "data-visualization"},
+    {"q": "scikit-learn pipeline preprocessing", "skill": "ml-pipelines"}
+  ]
+}

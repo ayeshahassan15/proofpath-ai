@@ -16,7 +16,7 @@ Legend: `[x]` done and verified · `[~]` partly done (see note) · `[ ]` not sta
 - [ ] Frontend skeleton (design tokens, theme, i18n, layout, auth pages)
 - [ ] Dockerfiles + docker-compose
 - [ ] CI workflow
-- [x] Basic tests (backend: 45 passing; sandbox: 6 passing, 1 Linux-only skipped)
+- [x] Basic tests (backend: 56 passing; sandbox: 6 passing, 1 Linux-only skipped)
 
 ## Phase 2 — Career intelligence
 - [x] Career track taxonomy seed (3 tracks)
@@ -50,9 +50,17 @@ Legend: `[x]` done and verified · `[~]` partly done (see note) · `[ ]` not sta
 - [ ] Voice input/output (browser speech provider)
 
 ## Phase 7 — Dashboard & passport
-- [ ] Dashboard
-- [ ] Career passport, public page, share links, PDF/print
-- [ ] Privacy: export data, delete account, delete files
+- [~] Dashboard (API done, UI pending)
+- [~] Career passport, public page, share links, PDF/print (API done; print/PDF via the frontend print view, pending)
+- [x] Privacy: export data, delete account, delete files (API + tests)
+
+## Phase 6b — Strategist & admin (backend)
+- [x] Career Strategist agent with claim verification + rule-based fallback
+- [x] Career Gap explanation
+- [x] Admin API (users, roles, skills, templates, resources, providers + test, usage, workflows, audit logs, prompt registry, model evaluations)
+- [x] Notifications
+- [ ] Demo mode seed
+- [ ] Background worker
 
 ## Phase 8 — Quality
 - [ ] Backend + AI test suites

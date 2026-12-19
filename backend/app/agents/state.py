@@ -81,8 +81,12 @@ class ProjectState(BaseState, total=False):
 
 class StrategistState(BaseState, total=False):
     question: str
-    context: dict
-    retrieved: list[dict]
+    context_text: str
+    gap: dict | None
+    plan: dict | None
+    skills: dict[str, str]
+    valid_refs: list[str]
+    raw_answer: dict
     answer: dict
     verification: dict
 

@@ -1,0 +1,22 @@
+Lucia Fernández
+Aspiring Machine Learning Engineer
+
+Profile
+Former physics teacher moving into machine learning.
+
+Skills
+Python, NumPy, pandas, scikit-learn, statistics, linear algebra, matplotlib
+
+Work history
+Physics Teacher, Example High School, 2016 - 2024
+- Designed data-driven assessments and analysed student results with Python
+
+Education
+MSc Physics, Example State University, 2014 - 2016
+
+Projects
+Churn classifier: logistic regression and random forest with cross-validation on a public dataset
+House price regression with feature engineering and model evaluation (RMSE, MAE)
+
+Certifications
+Machine Learning Specialization (online course), 2024

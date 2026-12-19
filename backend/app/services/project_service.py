@@ -272,6 +272,10 @@ def review_submission(db: Session, reviewer_id: uuid.UUID, submission_id: uuid.U
         _add_milestone_evidence(db, sub.user_id, m, score, details, reviewed_by=reviewer_id)
         _add_milestone_evidence(db, sub.user_id, m, score, details, reviewed_by=reviewer_id, source="review")
     _maybe_complete(m.project)
+    from app.services.notification_service import notify
+
+    notify(db, sub.user_id, "project_reviewed", f"Milestone reviewed: {m.title}", f"Score {score:.0%}.",
+           f"/app/projects/{m.project_id}")
     audit(db, "project.submission_reviewed", actor_id=reviewer_id, target_type="project_submission",
           target_id=str(sub.id), details={"score": score})
     db.commit()

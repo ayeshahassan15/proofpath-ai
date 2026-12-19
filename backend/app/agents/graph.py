@@ -11,9 +11,9 @@ from functools import lru_cache
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
-from app.agents import planner_agent, profile_agent, project_agent, verification_agent
+from app.agents import planner_agent, profile_agent, project_agent, strategist_agent, verification_agent
 from app.agents.runtime import NODE_RETRY, get_checkpointer, llm_structured, traced
-from app.agents.state import PlanState, ProjectState, ResumeIntakeState
+from app.agents.state import PlanState, ProjectState, ResumeIntakeState, StrategistState
 from app.core.exceptions import AIProviderNotConfigured
 from app.database.session import session_scope
 from app.llm.base import LLMError
@@ -330,4 +330,44 @@ def project_design_graph():
     g.add_conditional_edges("validate", lambda s: "done" if s["verification"]["ok"] else "fallback",
                             {"done": END, "fallback": "template_fallback"})
     g.add_edge("template_fallback", END)
+    return g.compile(checkpointer=get_checkpointer())
+
+
+# ============================================================== career strategist
+
+
+@traced("answer")
+def _strategist_answer(state: StrategistState) -> dict:
+    try:
+        result, usage = llm_structured(
+            state, "career_strategist", strategist_agent.StrategistAnswer, system=strategist_agent.SYSTEM,
+            user=strategist_agent.user_prompt(state["question"], state["context_text"], state.get("language", "en")),
+            prompt_version=strategist_agent.PROMPT_VERSION, max_tokens=3000,
+        )
+        return {"raw_answer": {**result.value.model_dump(), "generated_by": result.generated_by,
+                               "is_mock": result.is_mock}, **usage}
+    except (AIProviderNotConfigured, LLMError) as exc:
+        return {"raw_answer": {}, "errors": [f"Strategist unavailable: {type(exc).__name__}"]}
+
+
+@traced("verify")
+def _strategist_verify(state: StrategistState) -> dict:
+    raw = state.get("raw_answer") or {}
+    if not raw:
+        return {"answer": strategist_agent.rule_based_answer(state.get("gap"), state.get("plan")),
+                "verification": {"issues": [], "source": "rules"}}
+    meta = {k: raw.pop(k) for k in ("generated_by", "is_mock")}
+    ans = strategist_agent.StrategistAnswer.model_validate(raw)
+    out, issues = strategist_agent.verify_answer(ans, state["skills"], set(state["valid_refs"]))
+    return {"answer": {**out, **meta}, "verification": {"issues": issues, "source": meta["generated_by"]}}
+
+
+@lru_cache
+def strategist_graph():
+    g = StateGraph(StrategistState)
+    g.add_node("answer", _strategist_answer, retry_policy=NODE_RETRY)
+    g.add_node("verify", _strategist_verify)
+    g.add_edge(START, "answer")
+    g.add_edge("answer", "verify")
+    g.add_edge("verify", END)
     return g.compile(checkpointer=get_checkpointer())

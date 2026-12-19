@@ -1,0 +1,20 @@
+Omar Haddad
+Junior Backend Developer | omar.h@example.net
+
+Summary
+Computer science graduate who builds REST APIs in Python.
+
+Technical Skills
+Python, FastAPI, Flask, PostgreSQL, Docker, Git, pytest, JWT authentication
+
+Experience
+Backend Developer Intern at Example Logistics, Jan 2025 - Jun 2025
+- Implemented FastAPI endpoints for shipment tracking with PostgreSQL
+- Wrote pytest suites that raised coverage from 40% to 78%
+- Containerised two services with Docker
+
+Education
+BS Computer Science, Example University, 2020 - 2024
+
+Projects
+Library API: Flask REST API with role-based access and OpenAPI documentation
