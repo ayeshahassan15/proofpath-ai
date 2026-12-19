@@ -4,7 +4,8 @@
   seed-demo [--reset]  create the labelled demo account through the real application flows
   create-admin EMAIL   create or promote an admin (password from ADMIN_PASSWORD or an interactive prompt)
   reindex              re-embed the curated resource catalogue
-  evaluate SUITE [PROVIDER ...]  run an evaluation suite and save results (baseline = rule-based)
+  evaluate SUITE|all [PROVIDER ...] [--save]  run evaluation suites (baseline = rule-based); results go to the
+                       model_evaluations table, and with --save also to evaluation/results/*.json
 """
 
 from __future__ import annotations
@@ -69,12 +70,20 @@ def main(argv: list[str]) -> int:
             print({"indexed": index_resources(db)})
             db.commit()
         elif cmd == "evaluate":
-            from app.evaluation.suites import run_suite
+            from app.evaluation.suites import SUITES, run_suite, save_results
 
-            suite, providers = args[0], [None if p == "baseline" else p for p in (args[1:] or ["baseline"])]
-            for row in run_suite(db, suite, providers):
-                print(json.dumps({"suite": row.suite, "provider": row.provider, "model": row.model,
-                                  "metrics": row.metrics}, indent=2))
+            save = "--save" in args
+            args = [a for a in args if a != "--save"]
+            suites = list(SUITES) if args[0] == "all" else [args[0]]
+            providers = [None if p == "baseline" else p for p in (args[1:] or ["baseline"])]
+            for suite in suites:
+                rows = run_suite(db, suite, providers)
+                for row in rows:
+                    print(json.dumps({"suite": row.suite, "provider": row.provider, "model": row.model,
+                                      "metrics": row.metrics}, indent=2))
+                if save:
+                    for path in save_results(rows):
+                        print(f"saved {path}")
         else:
             print(__doc__)
             return 1

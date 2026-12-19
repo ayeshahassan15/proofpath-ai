@@ -1,0 +1,362 @@
+{
+  "checked_at": "2026-12-19T22:30:53Z",
+  "results": [
+    {
+      "url": "https://docs.python.org/3/tutorial/",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "The Python Tutorial"
+    },
+    {
+      "url": "https://docs.python.org/es/3/tutorial/",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "El tutorial de Python"
+    },
+    {
+      "url": "https://docs.python.org/fr/3/tutorial/",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Le tutoriel Python"
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/datastructures.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Data Structures (Python tutorial)"
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/classes.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Classes (Python tutorial)"
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/errors.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Errors and Exceptions (Python tutorial)"
+    },
+    {
+      "url": "https://docs.pytest.org/en/stable/getting-started.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Get Started with pytest"
+    },
+    {
+      "url": "https://docs.pytest.org/en/stable/how-to/fixtures.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "How to use fixtures"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/current/tutorial.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "PostgreSQL Tutorial"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/current/tutorial-window.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Window Functions"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/current/ddl-constraints.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Constraints"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/current/indexes.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Indexes"
+    },
+    {
+      "url": "https://sqlbolt.com/",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "SQLBolt \u2014 interactive SQL lessons"
+    },
+    {
+      "url": "https://pandas.pydata.org/docs/user_guide/10min.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "10 minutes to pandas"
+    },
+    {
+      "url": "https://pandas.pydata.org/docs/user_guide/missing_data.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Working with missing data"
+    },
+    {
+      "url": "https://pandas.pydata.org/docs/user_guide/groupby.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Group by: split-apply-combine"
+    },
+    {
+      "url": "https://pandas.pydata.org/docs/user_guide/merging.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Merge, join, concatenate and compare"
+    },
+    {
+      "url": "https://pandas.pydata.org/docs/user_guide/reshaping.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Reshaping and pivot tables"
+    },
+    {
+      "url": "https://numpy.org/doc/stable/user/absolute_beginners.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "NumPy: the absolute basics for beginners"
+    },
+    {
+      "url": "https://seaborn.pydata.org/tutorial.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "seaborn user guide and tutorial"
+    },
+    {
+      "url": "https://matplotlib.org/stable/users/getting_started/",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Getting started with Matplotlib"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/power-bi/fundamentals/",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Power BI fundamentals"
+    },
+    {
+      "url": "https://support.microsoft.com/en-us/excel",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Excel help & learning"
+    },
+    {
+      "url": "https://www.openintro.org/book/os/",
+      "status": null,
+      "ok": false,
+      "error": "ConnectTimeout",
+      "title": "OpenIntro Statistics"
+    },
+    {
+      "url": "https://www.khanacademy.org/math/statistics-probability",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Statistics and probability"
+    },
+    {
+      "url": "https://www.khanacademy.org/math/linear-algebra",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Linear algebra"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "FastAPI Tutorial - User Guide"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/security/",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "FastAPI Security"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/testing/",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Testing FastAPI apps"
+    },
+    {
+      "url": "https://flask.palletsprojects.com/en/stable/quickstart/",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Flask Quickstart"
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "HTTP request methods"
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "HTTP response status codes"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Authentication Cheat Sheet"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Password Storage Cheat Sheet"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Authorization Cheat Sheet"
+    },
+    {
+      "url": "https://swagger.io/specification/",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "OpenAPI Specification"
+    },
+    {
+      "url": "https://git-scm.com/book/en/v2",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Pro Git"
+    },
+    {
+      "url": "https://docs.docker.com/get-started/",
+      "status": 200,
+      "ok": true,
+      "redirected_to": "https://docs.docker.com/learn/",
+      "title": "Docker: Get started"
+    },
+    {
+      "url": "https://render.com/docs",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Render documentation"
+    },
+    {
+      "url": "https://scikit-learn.org/stable/getting_started.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Getting Started with scikit-learn"
+    },
+    {
+      "url": "https://scikit-learn.org/stable/common_pitfalls.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Common pitfalls and recommended practices"
+    },
+    {
+      "url": "https://scikit-learn.org/stable/modules/preprocessing.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Preprocessing data"
+    },
+    {
+      "url": "https://scikit-learn.org/stable/modules/compose.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Pipelines and composite estimators"
+    },
+    {
+      "url": "https://scikit-learn.org/stable/modules/cross_validation.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Cross-validation: evaluating estimator performance"
+    },
+    {
+      "url": "https://scikit-learn.org/stable/modules/model_evaluation.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Metrics and scoring"
+    },
+    {
+      "url": "https://scikit-learn.org/stable/modules/clustering.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Clustering"
+    },
+    {
+      "url": "https://scikit-learn.org/stable/modules/permutation_importance.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Permutation feature importance"
+    },
+    {
+      "url": "https://xgboost.readthedocs.io/en/stable/get_started.html",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Get Started with XGBoost"
+    },
+    {
+      "url": "https://developers.google.com/machine-learning/crash-course",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Machine Learning Crash Course"
+    },
+    {
+      "url": "https://developers.google.com/machine-learning/guides/rules-of-ml",
+      "status": 200,
+      "ok": true,
+      "redirected_to": null,
+      "title": "Rules of Machine Learning"
+    },
+    {
+      "url": "https://www.kaggle.com/learn",
+      "status": 404,
+      "ok": false,
+      "redirected_to": null,
+      "title": "Kaggle Learn"
+    }
+  ]
+}

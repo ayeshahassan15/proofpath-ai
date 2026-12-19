@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections import Counter
-from datetime import timedelta
+from datetime import UTC, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -46,14 +46,18 @@ def dashboard(db: Session, user_id: uuid.UUID) -> dict:
         .where(AssessmentResult.user_id == user_id).order_by(AssessmentResult.created_at)).all()
     events = list(db.scalars(select(ActivityEvent).where(ActivityEvent.user_id == user_id)
                              .order_by(ActivityEvent.created_at.desc()).limit(500)))
-    days = {e.created_at.date() for e in events}
+    # Compare calendar days in UTC: the database may return timestamps in its session time zone.
+    def day(e):
+        return (e.created_at.astimezone(UTC) if e.created_at.tzinfo else e.created_at).date()
+
+    days = {day(e) for e in events}
     now = utcnow()
     weekly = []
     for w in range(7, -1, -1):
         start = (now - timedelta(days=now.weekday() + 7 * w)).date()
         end = start + timedelta(days=7)
         weekly.append({"week_start": start.isoformat(),
-                       "events": sum(1 for e in events if start <= e.created_at.date() < end)})
+                       "events": sum(1 for e in events if start <= day(e) < end)})
     path = db.scalar(select(LearningPath).where(LearningPath.user_id == user_id, LearningPath.status == "active",
                                                 LearningPath.deleted_at.is_(None))
                      .order_by(LearningPath.created_at.desc()))

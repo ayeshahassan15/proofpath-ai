@@ -1,0 +1,191 @@
+{
+  "suite": "grading",
+  "provider": "baseline",
+  "model": "rules",
+  "run_at": "2026-12-19T22:29:28.570624+00:00",
+  "metrics": {
+    "outcome_agreement": 0.9,
+    "pass_fail_agreement": 0.95,
+    "unsafe_or_runaway_rejected": "3/3",
+    "cases": 20,
+    "confusion_expected_vs_got": {
+      "pass": {
+        "pass": 7,
+        "partial": 0,
+        "fail": 0
+      },
+      "partial": {
+        "pass": 1,
+        "partial": 2,
+        "fail": 0
+      },
+      "fail": {
+        "pass": 0,
+        "partial": 1,
+        "fail": 9
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "sql-rev-correct",
+      "template": "da-sql-monthly-revenue",
+      "expected": "pass",
+      "got": "pass",
+      "score": 1.0,
+      "latency_ms": 2633
+    },
+    {
+      "id": "sql-rev-alias-style",
+      "template": "da-sql-monthly-revenue",
+      "expected": "pass",
+      "got": "pass",
+      "score": 1.0,
+      "latency_ms": 2602
+    },
+    {
+      "id": "sql-rev-no-filter",
+      "template": "da-sql-monthly-revenue",
+      "expected": "fail",
+      "got": "fail",
+      "score": 0.0,
+      "latency_ms": 2529
+    },
+    {
+      "id": "sql-rev-syntax-error",
+      "template": "da-sql-monthly-revenue",
+      "expected": "fail",
+      "got": "fail",
+      "score": 0.0,
+      "latency_ms": 2502
+    },
+    {
+      "id": "sql-rev-write-attempt",
+      "template": "da-sql-monthly-revenue",
+      "expected": "fail",
+      "got": "fail",
+      "score": 0.0,
+      "latency_ms": 2482
+    },
+    {
+      "id": "sql-repeat-correct",
+      "template": "da-sql-repeat-customers",
+      "expected": "pass",
+      "got": "pass",
+      "score": 1.0,
+      "latency_ms": 2473
+    },
+    {
+      "id": "sql-repeat-wrong-threshold",
+      "template": "da-sql-repeat-customers",
+      "expected": "fail",
+      "got": "fail",
+      "score": 0.0,
+      "latency_ms": 2510
+    },
+    {
+      "id": "py-words-correct",
+      "template": "be-python-word-frequency",
+      "expected": "pass",
+      "got": "pass",
+      "score": 1.0,
+      "latency_ms": 2466
+    },
+    {
+      "id": "py-words-no-tiebreak",
+      "template": "be-python-word-frequency",
+      "expected": "partial",
+      "got": "pass",
+      "score": 0.858,
+      "latency_ms": 2650
+    },
+    {
+      "id": "py-words-split-only",
+      "template": "be-python-word-frequency",
+      "expected": "fail",
+      "got": "partial",
+      "score": 0.575,
+      "latency_ms": 2631
+    },
+    {
+      "id": "py-words-stub",
+      "template": "be-python-word-frequency",
+      "expected": "fail",
+      "got": "fail",
+      "score": 0.0,
+      "latency_ms": 2502
+    },
+    {
+      "id": "py-words-unsafe",
+      "template": "be-python-word-frequency",
+      "expected": "fail",
+      "got": "fail",
+      "score": 0.0,
+      "latency_ms": 0
+    },
+    {
+      "id": "py-words-infinite-loop",
+      "template": "be-python-word-frequency",
+      "expected": "fail",
+      "got": "fail",
+      "score": 0.0,
+      "latency_ms": 22350
+    },
+    {
+      "id": "py-metrics-correct",
+      "template": "ml-python-confusion-metrics",
+      "expected": "pass",
+      "got": "pass",
+      "score": 1.0,
+      "latency_ms": 2502
+    },
+    {
+      "id": "py-metrics-zero-division",
+      "template": "ml-python-confusion-metrics",
+      "expected": "partial",
+      "got": "partial",
+      "score": 0.787,
+      "latency_ms": 2467
+    },
+    {
+      "id": "py-metrics-swapped",
+      "template": "ml-python-confusion-metrics",
+      "expected": "partial",
+      "got": "partial",
+      "score": 0.787,
+      "latency_ms": 2476
+    },
+    {
+      "id": "mcq-median-correct",
+      "template": "da-mcq-mean-median",
+      "expected": "pass",
+      "got": "pass",
+      "score": 1.0,
+      "latency_ms": 0
+    },
+    {
+      "id": "mcq-median-wrong",
+      "template": "da-mcq-mean-median",
+      "expected": "fail",
+      "got": "fail",
+      "score": 0.0,
+      "latency_ms": 0
+    },
+    {
+      "id": "mcq-chart-correct",
+      "template": "da-mcq-chart-choice",
+      "expected": "pass",
+      "got": "pass",
+      "score": 1.0,
+      "latency_ms": 0
+    },
+    {
+      "id": "mcq-chart-missing",
+      "template": "da-mcq-chart-choice",
+      "expected": "fail",
+      "got": "fail",
+      "score": 0.0,
+      "latency_ms": 0
+    }
+  ]
+}

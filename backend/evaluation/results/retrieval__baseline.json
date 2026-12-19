@@ -1,0 +1,224 @@
+{
+  "suite": "retrieval",
+  "provider": "baseline",
+  "model": "rules",
+  "run_at": "2026-12-19T22:26:31.438160+00:00",
+  "metrics": {
+    "precision_at_3": 0.467,
+    "hit_rate_at_3": 0.733,
+    "queries": 15,
+    "embedding_model": "hashing-v1-384"
+  },
+  "cases": [
+    {
+      "query": "how do I group rows and aggregate in SQL",
+      "skill": "sql",
+      "top3": [
+        "SQLBolt — interactive SQL lessons",
+        "Window Functions",
+        "Group by: split-apply-combine"
+      ],
+      "relevant": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "query": "joining two tables",
+      "skill": "sql",
+      "top3": [
+        "Reshaping and pivot tables",
+        "Rules of Machine Learning",
+        "Excel help & learning"
+      ],
+      "relevant": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "query": "window functions running totals",
+      "skill": "sql",
+      "top3": [
+        "Window Functions",
+        "Machine Learning Crash Course",
+        "Working with missing data"
+      ],
+      "relevant": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "query": "clean messy data with pandas missing values",
+      "skill": "pandas",
+      "top3": [
+        "Working with missing data",
+        "10 minutes to pandas",
+        "Merge, join, concatenate and compare"
+      ],
+      "relevant": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "query": "merge dataframes",
+      "skill": "pandas",
+      "top3": [
+        "Merge, join, concatenate and compare",
+        "Group by: split-apply-combine",
+        "Data Structures (Python tutorial)"
+      ],
+      "relevant": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "query": "write unit tests with fixtures",
+      "skill": "testing",
+      "top3": [
+        "Get Started with pytest",
+        "How to use fixtures",
+        "Testing FastAPI apps"
+      ],
+      "relevant": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "query": "build an API with path parameters and validation",
+      "skill": "fastapi",
+      "top3": [
+        "Cross-validation: evaluating estimator performance",
+        "seaborn user guide and tutorial",
+        "Errors and Exceptions (Python tutorial)"
+      ],
+      "relevant": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "query": "hash passwords and log users in securely",
+      "skill": "authentication",
+      "top3": [
+        "FastAPI Security",
+        "Password Storage Cheat Sheet",
+        "Errors and Exceptions (Python tutorial)"
+      ],
+      "relevant": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "query": "cross validation to choose hyperparameters",
+      "skill": "cross-validation",
+      "top3": [
+        "Cross-validation: evaluating estimator performance",
+        "Common pitfalls and recommended practices",
+        "Machine Learning Crash Course"
+      ],
+      "relevant": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "query": "evaluate a classifier precision recall",
+      "skill": "model-evaluation",
+      "top3": [
+        "Metrics and scoring",
+        "Machine Learning Crash Course",
+        "Power BI fundamentals"
+      ],
+      "relevant": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "query": "git branches and commits",
+      "skill": "git",
+      "top3": [
+        "Pro Git",
+        "Common pitfalls and recommended practices",
+        "Pipelines and composite estimators"
+      ],
+      "relevant": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "query": "containerise a python app",
+      "skill": "docker",
+      "top3": [
+        "The Python Tutorial",
+        "Classes (Python tutorial)",
+        "Data Structures (Python tutorial)"
+      ],
+      "relevant": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "query": "python lists and dictionaries",
+      "skill": "python",
+      "top3": [
+        "Data Structures (Python tutorial)",
+        "The Python Tutorial",
+        "Classes (Python tutorial)"
+      ],
+      "relevant": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "query": "charts and plots to show trends",
+      "skill": "data-visualization",
+      "top3": [
+        "Indexes",
+        "10 minutes to pandas",
+        "Excel help & learning"
+      ],
+      "relevant": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "query": "scikit-learn pipeline preprocessing",
+      "skill": "ml-pipelines",
+      "top3": [
+        "Pipelines and composite estimators",
+        "Preprocessing data",
+        "Common pitfalls and recommended practices"
+      ],
+      "relevant": [
+        true,
+        false,
+        false
+      ]
+    }
+  ]
+}

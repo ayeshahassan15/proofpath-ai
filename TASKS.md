@@ -65,8 +65,8 @@ Legend: `[x]` done and verified · `[~]` partly done (see note) · `[ ]` not sta
 ## Phase 8 — Quality
 - [x] Backend + AI test suites (59 passing)
 - [x] Frontend tests (27 vitest) + Playwright 12-step learner journey (passing locally against the real backend)
-- [ ] Evaluation datasets, scripts, results
-- [ ] Security + accessibility review
+- [x] Evaluation datasets, scripts, results (docs/EVALUATION.md; LLM runs need provider keys)
+- [~] Security + accessibility review (docs/SECURITY.md, dependency audits clean; axe accessibility test written but not yet run: this PC ran out of memory, it will run in CI)
 
 ## Phase 9 — Deployment
 - [ ] Production configuration + deploy workflows + docs

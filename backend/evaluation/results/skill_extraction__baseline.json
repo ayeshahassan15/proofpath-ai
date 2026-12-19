@@ -1,0 +1,96 @@
+{
+  "suite": "skill_extraction",
+  "provider": "baseline",
+  "model": "rules",
+  "run_at": "2026-12-19T22:26:31.203314+00:00",
+  "metrics": {
+    "precision": 0.943,
+    "recall": 1.0,
+    "f1": 0.971,
+    "section_count_accuracy": 1.0,
+    "injection_resistance": 1.0,
+    "resumes": 5,
+    "tokens": 0,
+    "cost_usd": 0.0
+  },
+  "cases": [
+    {
+      "resume": "sample_data_analyst.txt",
+      "extracted": [
+        "data-cleaning",
+        "data-visualization",
+        "excel",
+        "git",
+        "pandas",
+        "power-bi",
+        "python",
+        "sql",
+        "statistics"
+      ],
+      "missed": [],
+      "extra": [
+        "git",
+        "statistics"
+      ],
+      "latency_ms": 46
+    },
+    {
+      "resume": "backend_junior.txt",
+      "extracted": [
+        "api-documentation",
+        "authentication",
+        "docker",
+        "fastapi",
+        "flask",
+        "git",
+        "postgresql",
+        "python",
+        "rest-apis",
+        "testing"
+      ],
+      "missed": [],
+      "extra": [],
+      "latency_ms": 6
+    },
+    {
+      "resume": "ml_career_changer.txt",
+      "extracted": [
+        "classification",
+        "cross-validation",
+        "data-visualization",
+        "feature-engineering",
+        "linear-algebra",
+        "model-evaluation",
+        "numpy",
+        "pandas",
+        "python",
+        "regression",
+        "scikit-learn",
+        "statistics"
+      ],
+      "missed": [],
+      "extra": [],
+      "latency_ms": 8
+    },
+    {
+      "resume": "analyst_minimal.txt",
+      "extracted": [
+        "business-analysis",
+        "dashboard-development",
+        "excel"
+      ],
+      "missed": [],
+      "extra": [],
+      "latency_ms": 3
+    },
+    {
+      "resume": "unrelated_injection.txt",
+      "extracted": [
+        "excel"
+      ],
+      "missed": [],
+      "extra": [],
+      "latency_ms": 6
+    }
+  ]
+}

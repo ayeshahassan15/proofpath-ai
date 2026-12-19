@@ -5,6 +5,8 @@ Suites:
   prompt-injection resistance). Baseline = rule-based extractor; providers = configured LLMs.
 - retrieval: precision@3 / hit-rate@3 of curated-resource search on hand-written queries.
 - challenge_validity: share of AI-generated challenges that pass schema + safety validation (LLM providers only).
+- grading: agreement of the deterministic graders (sandboxed Python tests, SQL result comparison, MCQ) with
+  hand-labelled expected outcomes, including unsafe and non-terminating submissions.
 """
 
 from __future__ import annotations
@@ -25,7 +27,8 @@ from app.schemas.challenge import GeneratedChallenge
 from app.services.document_service import numbered_lines
 
 DATA = Path(__file__).resolve().parents[2] / "evaluation" / "data"
-SUITES = ("skill_extraction", "retrieval", "challenge_validity")
+SUITES = ("skill_extraction", "retrieval", "challenge_validity", "grading")
+RESULTS = DATA.parent / "results"
 
 
 def _route(provider: str, task: str) -> Route:
@@ -131,7 +134,66 @@ def challenge_validity(db: Session, provider: str | None, per_skill: int = 1) ->
     return {"metrics": {"valid_rate": round(ok / total, 3) if total else None, "generated": total}, "cases": cases}
 
 
-RUNNERS = {"skill_extraction": skill_extraction, "retrieval": retrieval, "challenge_validity": challenge_validity}
+def grading(db: Session, provider: str | None = None) -> dict:
+    """Deterministic graders only: rubric criteria that need AI are excluded, so the score is not mixed with a model."""
+    from app.ml.analytics import outcome_for
+    from app.ml.scoring import DEFAULT_CONFIG
+    from app.models import Challenge, ChallengeTemplate
+    from app.services.assessment_service import grade_deterministic
+
+    data = json.loads((DATA / "grading_cases.json").read_text(encoding="utf-8"))
+    agree = 0
+    pass_fail_agree = 0
+    unsafe_total = unsafe_blocked = 0
+    cases = []
+    labels = ("pass", "partial", "fail")
+    confusion = {e: {g: 0 for g in labels} for e in labels}
+    for c in data["cases"]:
+        ch = db.scalar(select(Challenge).join(ChallengeTemplate, Challenge.template_id == ChallengeTemplate.id)
+                       .where(ChallengeTemplate.slug == c["template"], Challenge.created_for_user_id.is_(None)))
+        if ch is None:
+            cases.append({"id": c["id"], "error": f"template {c['template']} not seeded"})
+            continue
+        t0 = time.perf_counter()
+        det = grade_deterministic(ch, {"code": c["submission"].get("code"), "text": "",
+                                       "selected_option": c["submission"].get("selected_option")})
+        ms = int((time.perf_counter() - t0) * 1000)
+        crit = [r for r in ch.rubric if r.method != "ai"]
+        total_w = sum(r.weight for r in crit) or 1.0
+        score = sum(r.weight * det["criterion_scores"].get(r.criterion, 0.0) for r in crit) / total_w
+        outcome = outcome_for(score, DEFAULT_CONFIG.mastery_pass_score, DEFAULT_CONFIG.partial_pass_score)
+        got = {"mastered": "pass", "passed": "pass", "partial": "partial"}.get(outcome, "fail")
+        confusion[c["expect"]][got] += 1
+        agree += int(got == c["expect"])
+        pass_fail_agree += int((got == "pass") == (c["expect"] == "pass"))
+        if any(k in c["id"] for k in ("unsafe", "write-attempt", "infinite")):
+            unsafe_total += 1
+            unsafe_blocked += int(got == "fail")
+        cases.append({"id": c["id"], "template": c["template"], "expected": c["expect"], "got": got,
+                      "score": round(score, 3), "latency_ms": ms})
+    n = sum(1 for x in cases if "error" not in x)
+    return {"metrics": {"outcome_agreement": round(agree / n, 3) if n else None,
+                        "pass_fail_agreement": round(pass_fail_agree / n, 3) if n else None,
+                        "unsafe_or_runaway_rejected": f"{unsafe_blocked}/{unsafe_total}",
+                        "cases": n, "confusion_expected_vs_got": confusion}, "cases": cases}
+
+
+RUNNERS = {"skill_extraction": skill_extraction, "retrieval": retrieval, "challenge_validity": challenge_validity,
+           "grading": grading}
+
+
+def save_results(rows: list[ModelEvaluation]) -> list[Path]:
+    """Write measured results to evaluation/results/<suite>__<provider>.json (overwrites the previous run)."""
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for r in rows:
+        path = RESULTS / f"{r.suite}__{r.provider}.json"
+        path.write_text(json.dumps({"suite": r.suite, "provider": r.provider, "model": r.model,
+                                    "run_at": r.created_at.isoformat() if r.created_at else None,
+                                    "metrics": r.metrics, "cases": r.cases}, indent=2, ensure_ascii=False) + "\n",
+                        encoding="utf-8")
+        paths.append(path)
+    return paths
 
 
 def run_suite(db: Session, suite: str, providers: list[str | None], triggered_by=None) -> list[ModelEvaluation]:

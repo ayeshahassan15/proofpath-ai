@@ -44,7 +44,7 @@ const en = {
   status: { not_assessed: "Not assessed", self_reported: "Self-reported", evidence_submitted: "Evidence submitted",
     partially_demonstrated: "Partially demonstrated", demonstrated: "Demonstrated", independently_reviewed: "Independently reviewed" },
   profile: { title: "Profile", details: "Profile details", headline: "Headline", bio: "About", targetRole: "Target role",
-    resume: "Resume", uploadResume: "Upload resume (PDF, DOCX or TXT, max 5 MB)", upload: "Upload", reviewTitle: "Review what we found",
+    resume: "Resume", uploadResume: "Upload resume (PDF, DOCX or TXT, max 10 MB)", upload: "Upload", reviewTitle: "Review what we found",
     reviewHint: "Select what is correct. Nothing is saved until you approve. Resume skills become self-reported claims, not verified skills.",
     approve: "Approve selected", reject: "Discard", unmapped: "Not in our skill catalogue", source: "Source lines",
     completeness: "Completeness", missingInfo: "Missing information", items: "Experience, education and projects",
