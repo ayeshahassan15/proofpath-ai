@@ -1,0 +1,81 @@
+"""Typed LangGraph state schemas. Reducers accumulate traces, tokens and cost across nodes."""
+
+from __future__ import annotations
+
+import operator
+from typing import Annotated, Any, TypedDict
+
+
+class BaseState(TypedDict, total=False):
+    workflow_id: str
+    user_id: str | None
+    language: str
+    trace: Annotated[list[dict], operator.add]
+    tokens_in: Annotated[int, operator.add]
+    tokens_out: Annotated[int, operator.add]
+    cost_usd: Annotated[float, operator.add]
+    retries: Annotated[int, operator.add]
+    models_used: Annotated[list[str], operator.add]
+    errors: Annotated[list[str], operator.add]
+
+
+class ResumeIntakeState(BaseState, total=False):
+    document_id: str
+    lines: list[list[str]]  # [[ref, text], ...]
+    extraction: dict  # ExtractedProfile as dict
+    extractor: str  # "<provider>:<model>" or "rule-based"
+    verification: dict
+    review: dict  # user-approved payload returned at resume
+    applied: dict
+
+
+class ChallengeState(BaseState, total=False):
+    skill_slug: str
+    track_slug: str | None
+    difficulty: int
+    preferred_type: str | None
+    history: list[dict]  # minimal assessment history (scores, types), no PII
+    template_examples: list[dict]
+    candidate: dict
+    validation: dict
+    attempts: int
+    final_spec: dict
+    source: str
+
+
+class EvaluationState(BaseState, total=False):
+    challenge: dict  # learner-visible + rubric + key points (no PII)
+    submission: dict
+    deterministic: dict
+    feedback: dict
+    verified: bool
+
+
+class PlanState(BaseState, total=False):
+    track_slug: str
+    gaps: list[dict]
+    weekly_hours: int
+    learning_styles: list[str]
+    history: list[dict]
+    resources: dict[str, list[dict]]
+    plan: dict
+    adaptations: list[dict]
+
+
+class ProjectState(BaseState, total=False):
+    track_slug: str
+    gap_skills: list[str]
+    resources: dict[str, list[dict]]
+    project: dict
+    source: str
+
+
+class StrategistState(BaseState, total=False):
+    question: str
+    context: dict
+    retrieved: list[dict]
+    answer: dict
+    verification: dict
+
+
+Any_ = Any
