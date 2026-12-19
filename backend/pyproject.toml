@@ -1,0 +1,25 @@
+[project]
+name = "proofpath-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "RUF100"]
+# B008: FastAPI's Depends()/File() defaults are the documented pattern.
+# S101: asserts are used in tests.
+# E501: long lines are tolerated up to the formatter's judgement; UP046/047: keep TypeVar generics.
+ignore = ["B008", "S101", "S311", "UP042", "UP046", "UP047", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/models/__init__.py" = ["F401"]
+"tests/*" = ["S105", "S106", "S107", "S108"]
+"app/integrations/github.py" = ["S105"]
+"app/seed/*" = ["E501", "S105"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

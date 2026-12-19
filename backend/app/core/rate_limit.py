@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from collections import defaultdict
@@ -15,6 +16,8 @@ from app.core.security import hash_identifier
 _lock = threading.Lock()
 _memory: dict[str, tuple[int, float]] = defaultdict(lambda: (0, 0.0))
 _redis_client = None
+
+logger = logging.getLogger(__name__)
 
 
 def _redis():
@@ -44,8 +47,8 @@ def hit(key: str, limit: int, window_seconds: int = 60) -> None:
             return
         except RateLimitedError:
             raise
-        except Exception:
-            pass  # fall back to memory if Redis is unavailable
+        except Exception:  # fall back to memory if Redis is unavailable
+            logger.debug("Redis rate limiter unavailable; using in-memory limiter")
     now = time.time()
     with _lock:
         count, start = _memory[key]

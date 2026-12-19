@@ -58,7 +58,7 @@ def detect_vector_backend(engine: Engine) -> str:
     return backend
 
 
-def SessionLocal() -> Session:  # noqa: N802 - factory used like a class
+def SessionLocal() -> Session:
     get_engine()
     assert _SessionLocal is not None
     return _SessionLocal()

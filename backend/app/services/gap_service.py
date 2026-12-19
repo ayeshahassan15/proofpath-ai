@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.exceptions import NotFoundError
 from app.ml.scoring import ReadinessReport, SkillInput, compute_readiness, learning_sequence
-from app.models import CareerRequiredSkill, CareerTrack, Skill, SkillEvidence, SkillPrerequisite, UserProfile, UserSkill
+from app.models import CareerTrack, Skill, SkillEvidence, SkillPrerequisite, UserProfile, UserSkill
 
 
 def get_track(db: Session, slug_or_id: str) -> CareerTrack:

@@ -9,34 +9,34 @@ Legend: `[x]` done and verified · `[~]` partly done (see note) · `[ ]` not sta
 - [x] TASKS.md
 
 ## Phase 1 — Foundation
-- [ ] Backend skeleton (config, logging, exceptions, DB session)
-- [ ] Core models + Alembic migration
-- [ ] Authentication (register, login, logout, sessions, verify email, reset password, roles)
-- [ ] Health endpoints
+- [x] Backend skeleton (config, logging, exceptions, DB session)
+- [x] Core models + Alembic migration
+- [x] Authentication (register, login, logout, sessions, verify email, reset password, roles)
+- [x] Health endpoints
 - [ ] Frontend skeleton (design tokens, theme, i18n, layout, auth pages)
 - [ ] Dockerfiles + docker-compose
 - [ ] CI workflow
-- [ ] Basic tests
+- [x] Basic tests (backend: 35 passing; sandbox: 6 passing, 1 Linux-only skipped)
 
 ## Phase 2 — Career intelligence
-- [ ] Career track taxonomy seed (3 tracks)
-- [ ] Onboarding API + UI
-- [ ] Profile management
-- [ ] Resume upload + parsing + extraction with review
-- [ ] Gap analysis + readiness score + explanation
+- [x] Career track taxonomy seed (3 tracks)
+- [~] Onboarding API + UI (API done, UI pending)
+- [x] Profile management
+- [x] Resume upload + parsing + extraction with review
+- [x] Gap analysis + readiness score + explanation
 
 ## Phase 3 — AI layer
-- [ ] Provider abstraction + OpenAI / Anthropic / Gemini / mock adapters
-- [ ] Task routing, retries, fallbacks, usage + cost tracking
-- [ ] LangGraph workflows with checkpointing and approval interrupt
-- [ ] Verification agent
+- [x] Provider abstraction + OpenAI / Anthropic / Gemini / mock adapters
+- [x] Task routing, retries, fallbacks, usage + cost tracking
+- [x] LangGraph workflows with checkpointing and approval interrupt
+- [x] Verification agent
 
 ## Phase 4 — Evidence & assessment
-- [ ] Evidence engine and status ladder
-- [ ] GitHub integration + repository evidence report
-- [ ] Challenge templates + generator
-- [ ] Sandbox service
-- [ ] Python + SQL grading, rubric evaluation
+- [x] Evidence engine and status ladder
+- [~] GitHub integration + repository evidence report (API + tests with mocked GitHub; not yet tried against real GitHub OAuth, needs GITHUB_CLIENT_ID/SECRET)
+- [x] Challenge templates + generator
+- [~] Sandbox service (works locally in dev mode; hardened container isolation needs Docker, not installed here)
+- [x] Python + SQL grading, rubric evaluation
 - [ ] Assessment workspace + results UI
 
 ## Phase 5 — Learning & projects
