@@ -1,0 +1,37 @@
+"""Transactional email. Uses SMTP when configured; otherwise logs (development only)."""
+
+from __future__ import annotations
+
+import smtplib
+from email.message import EmailMessage
+
+from app.core.config import get_settings
+from app.core.logging import get_logger, log_event
+
+logger = get_logger(__name__)
+
+
+def send_email(to: str, subject: str, body: str) -> bool:
+    settings = get_settings()
+    if not settings.email_configured:
+        if not settings.is_production:
+            # Development convenience: links appear in the server log. Never in production.
+            log_event(logger, "email.not_configured.dev_output", subject=subject, body_preview=body)
+        else:
+            log_event(logger, "email.not_configured", subject=subject)
+        return False
+    msg = EmailMessage()
+    msg["From"] = settings.smtp_from
+    msg["To"] = to
+    msg["Subject"] = subject
+    msg.set_content(body)
+    try:
+        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as smtp:  # type: ignore[arg-type]
+            smtp.starttls()
+            if settings.smtp_username and settings.smtp_password:
+                smtp.login(settings.smtp_username, settings.smtp_password)
+            smtp.send_message(msg)
+        return True
+    except Exception:  # pragma: no cover - network
+        logger.exception("Failed to send email")
+        return False

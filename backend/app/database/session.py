@@ -1,0 +1,85 @@
+"""Engine and session management."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.core.config import get_settings
+from app.core.logging import get_logger
+from app.database.base import VECTOR_STATE
+
+logger = get_logger(__name__)
+
+_engine: Engine | None = None
+_SessionLocal: sessionmaker[Session] | None = None
+
+
+def get_engine() -> Engine:
+    global _engine, _SessionLocal
+    if _engine is None:
+        settings = get_settings()
+        kwargs: dict = {"pool_pre_ping": True, "future": True}
+        if settings.database_url.startswith("sqlite"):
+            kwargs["connect_args"] = {"check_same_thread": False}
+        else:
+            kwargs.update(pool_size=10, max_overflow=10)
+        _engine = create_engine(settings.database_url, **kwargs)
+        VECTOR_STATE["dim"] = settings.embedding_dim
+        detect_vector_backend(_engine)
+        _SessionLocal = sessionmaker(bind=_engine, autoflush=False, expire_on_commit=False)
+    return _engine
+
+
+def reset_engine() -> None:
+    """Used by tests that switch databases."""
+    global _engine, _SessionLocal
+    if _engine is not None:
+        _engine.dispose()
+    _engine = None
+    _SessionLocal = None
+
+
+def detect_vector_backend(engine: Engine) -> str:
+    backend = "json"
+    if engine.dialect.name == "postgresql":
+        try:
+            with engine.connect() as conn:
+                installed = conn.execute(text("SELECT 1 FROM pg_extension WHERE extname = 'vector'")).first()
+                if installed:
+                    backend = "pgvector"
+        except Exception:  # pragma: no cover - DB not reachable yet
+            logger.warning("Could not detect pgvector; using JSON embeddings")
+    VECTOR_STATE["backend"] = backend
+    return backend
+
+
+def SessionLocal() -> Session:  # noqa: N802 - factory used like a class
+    get_engine()
+    assert _SessionLocal is not None
+    return _SessionLocal()
+
+
+def get_db() -> Iterator[Session]:
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+@contextmanager
+def session_scope() -> Iterator[Session]:
+    db = SessionLocal()
+    try:
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
