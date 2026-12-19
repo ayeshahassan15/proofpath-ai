@@ -45,7 +45,13 @@ def main(argv: list[str]) -> int:
             from app.models import User
             from app.services import auth_service
 
-            email = args[0].lower()
+            from pydantic import EmailStr, TypeAdapter, ValidationError
+
+            try:
+                email = TypeAdapter(EmailStr).validate_python(args[0]).lower()
+            except ValidationError:
+                print("Invalid email address (it must also be accepted by the login form).")
+                return 1
             user = db.scalar(select(User).where(User.email == email))
             if user is None:
                 pw = os.environ.get("ADMIN_PASSWORD") or getpass.getpass("Password for the new admin: ")

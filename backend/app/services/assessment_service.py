@@ -87,7 +87,7 @@ def learner_view(ch: Challenge, *, include_hidden_counts: bool = True) -> dict:
         "learning_objective": ch.learning_objective, "challenge_type": ch.challenge_type,
         "difficulty": ch.difficulty, "instructions": ch.instructions, "starter_code": ch.starter_code,
         "language": ch.language, "options": ch.options, "files": ch.files, "deliverables": ch.deliverables,
-        "time_estimate_minutes": ch.time_estimate_minutes, "hints": ch.hints,
+        "time_estimate_minutes": ch.time_estimate_minutes, "hint_count": len(ch.hints or []),
         "reference_concepts": ch.reference_concepts, "visible_tests": ch.visible_tests,
         "rubric": [{"criterion": r.criterion, "description": r.description, "weight": r.weight, "method": r.method}
                    for r in ch.rubric],
@@ -406,7 +406,8 @@ def submit(db: Session, user_id: uuid.UUID, attempt_id: uuid.UUID, payload: dict
 def result_view(db: Session, att: AssessmentAttempt) -> dict:
     r = att.result
     if r is None:
-        return {"attempt_id": str(att.id), "status": att.status}
+        return {"attempt_id": str(att.id), "status": att.status, "challenge_id": str(att.challenge_id),
+                "hints_used": att.hints_used}
     fb = r.feedback
     skill = att.challenge.skill
     nxt = recommend_difficulty(db, att.user_id, skill)
@@ -415,6 +416,7 @@ def result_view(db: Session, att: AssessmentAttempt) -> dict:
         "score": r.score, "passed": r.passed, "outcome": r.outcome, "criteria": r.criteria,
         "test_results": r.test_results, "execution": r.execution, "confidence": r.confidence,
         "evaluator": r.evaluator, "evaluated_at": r.created_at.isoformat(),
+        "hints_used": att.hints_used, "hints": att.challenge.hints,
         "feedback": {"summary": fb.summary, "strengths": fb.strengths, "mistakes": fb.mistakes,
                      "weak_areas": fb.weak_areas, "next_steps": fb.next_steps,
                      "expected_outcome": fb.expected_outcome, "language": fb.language,

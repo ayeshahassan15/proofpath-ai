@@ -48,7 +48,7 @@ class Settings(BaseSettings):
     llm_routing: str | None = None  # JSON override of task routing
     llm_timeout_seconds: float = 60.0
     llm_max_retries: int = 2
-    enable_mock_llm: bool = True  # only honoured in development/test
+    enable_mock_llm: bool = False  # opt-in, and only honoured in development/test
 
     # Embeddings
     embedding_provider: str = "hashing"  # hashing | openai | gemini

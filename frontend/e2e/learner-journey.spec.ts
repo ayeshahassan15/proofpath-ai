@@ -1,0 +1,110 @@
+import { expect, test } from "@playwright/test";
+import path from "node:path";
+
+// The 12-step learner journey from the product specification, run against the real backend.
+// All data is fictional; the resume fixture is the evaluation sample in backend/evaluation/data.
+const RESUME = path.resolve(__dirname, "../../backend/evaluation/data/resumes/sample_data_analyst.txt");
+
+test("learner journey: sign up to shareable passport", async ({ page, browser }) => {
+  const email = `e2e-${Date.now()}@example.com`;
+
+  await test.step("1. sign up", async () => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Get started free", exact: true }).click();
+    await page.getByLabel("Full name").fill("Test Learner");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill("Correct-Horse-42!");
+    await page.getByRole("button", { name: "Create account", exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/onboarding/);
+  });
+
+  await test.step("2. onboarding", async () => {
+    await page.getByRole("radio", { name: /^Data Analyst/ }).check({ force: true });
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "SQL", exact: true }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "Finish setup", exact: true }).click();
+    await expect(page.getByText("Platform readiness")).toBeVisible();
+  });
+
+  await test.step("3. right-to-left language switch", async () => {
+    await page.getByRole("combobox", { name: "Language" }).selectOption("ur");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ur");
+    await page.getByRole("combobox").first().selectOption("en");
+    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  });
+
+  await test.step("4. upload and review a resume", async () => {
+    await page.getByRole("link", { name: "Profile", exact: true }).click();
+    await page.getByLabel(/Upload resume/).setInputFiles(RESUME);
+    await page.getByRole("button", { name: "Upload", exact: true }).click();
+    await expect(page.getByText("Review what we found")).toBeVisible();
+    await expect(page.getByText(/Python, SQL, Excel/).first()).toBeVisible();
+    await page.getByRole("button", { name: "Approve selected", exact: true }).click();
+    await expect(page.getByText("Saved to your profile.")).toBeVisible();
+  });
+
+  await test.step("5. resume skills are self-reported, not verified", async () => {
+    await page.goto("/app/skills/excel");
+    await expect(page.getByText("Self-reported").first()).toBeVisible();
+    await expect(page.getByText(/Listed in resume/)).toBeVisible();
+  });
+
+  await test.step("6. transparent gap analysis", async () => {
+    await page.getByRole("link", { name: "Gap analysis", exact: true }).click();
+    await expect(page.getByText("How the score is calculated")).toBeVisible();
+    await expect(page.getByRole("table", { name: "Gap analysis" })).toContainText("SQL");
+  });
+
+  await test.step("7. take an assessment", async () => {
+    await page.getByRole("link", { name: "Assessments", exact: true }).click();
+    await page.getByRole("link", { name: "Pick the right chart", exact: true }).first().click();
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await page.getByText("Line chart").click();
+    await page.getByRole("button", { name: "Submit answer", exact: true }).click();
+  });
+
+  await test.step("8. see a deterministic result", async () => {
+    await expect(page).toHaveURL(/\/attempts\//);
+    await expect(page.getByText("Passed", { exact: true })).toBeVisible();
+    await expect(page.getByText("deterministic")).toBeVisible();
+  });
+
+  await test.step("9. the assessment becomes skill evidence", async () => {
+    await page.goto("/app/skills/data-visualization");
+    await expect(page.getByText("Demonstrated").first()).toBeVisible();
+  });
+
+  await test.step("10. generate an adaptive learning plan", async () => {
+    await page.getByRole("link", { name: "Learning plan", exact: true }).click();
+    await page.getByRole("button", { name: /Generate my plan|Regenerate plan/ }).click();
+    await expect(page.getByText("Why this plan")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: /^1\. / })).toBeVisible();
+  });
+
+  await test.step("11. start a portfolio project", async () => {
+    await page.getByRole("link", { name: "Projects", exact: true }).click();
+    await page.getByRole("button", { name: "Suggest a project", exact: true }).click();
+    await expect(page.getByText("Acceptance criteria").first()).toBeVisible();
+  });
+
+  await test.step("12. share and revoke a passport link", async () => {
+    await page.getByRole("link", { name: "Career passport", exact: true }).click();
+    await page.getByRole("button", { name: "Create share link", exact: true }).click();
+    const url = await page.getByRole("textbox", { name: "Share links" }).inputValue();
+    expect(url).toContain("/passport/shared/");
+
+    const visitor = await browser.newContext();
+    const v = await visitor.newPage();
+    await v.goto(url);
+    await expect(v.getByRole("heading", { name: "Test Learner" })).toBeVisible();
+    await expect(v.getByText(email)).toHaveCount(0); // email is hidden by default
+
+    await page.getByRole("button", { name: "Revoke", exact: true }).first().click();
+    await v.reload();
+    await expect(v.getByText("This passport is not available.")).toBeVisible();
+    await visitor.close();
+  });
+});

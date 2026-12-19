@@ -30,6 +30,8 @@ def test_library_hides_answers(client):
         blob = str(detail)
         assert "hidden" not in detail and "correct_option" not in blob and "reference_sql" not in blob
         assert "expected_rows" not in blob
+        # Hints are revealed one at a time through the hint endpoint, never in the challenge view.
+        assert "hints" not in detail and isinstance(detail["hint_count"], int)
 
 
 def test_python_challenge_graded_in_sandbox(client, db, sandbox):
