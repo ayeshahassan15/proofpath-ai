@@ -52,12 +52,12 @@ function LoginForm() {
         </Button>
       </form>
       <div className="mt-4 flex flex-wrap justify-between gap-2 text-sm">
-        <Link href="/forgot-password" className="text-brand hover:underline">
+        <Link href="/forgot-password" className="text-brand underline underline-offset-2">
           {t("auth.forgot")}
         </Link>
         <span>
           {t("auth.noAccount")}{" "}
-          <Link href="/register" className="text-brand hover:underline">
+          <Link href="/register" className="text-brand underline underline-offset-2">
             {t("nav.register")}
           </Link>
         </span>

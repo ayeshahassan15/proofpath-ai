@@ -109,8 +109,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="ms-auto flex items-center gap-1">
           <LanguageSelect compact />
           <ThemeToggle />
-          <Link href="/app/notifications" className="relative rounded-md p-2 hover:bg-surface-2" aria-label={`${t("nav.notifications")} (${unread.data?.unread ?? 0})`}>
+          <Link href="/app/notifications" className="relative rounded-md p-2 hover:bg-surface-2" title={t("nav.notifications")}>
             <Bell className="size-4" aria-hidden />
+            {/* Name comes from the content (no aria-label) so it always includes the visible count. */}
+            <span className="sr-only">{t("nav.notifications")} </span>
             {!!unread.data?.unread && (
               <span className="absolute -end-0.5 -top-0.5 rounded-full bg-bad px-1 text-[10px] font-semibold text-white">{unread.data.unread}</span>
             )}

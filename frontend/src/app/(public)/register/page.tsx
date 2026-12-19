@@ -47,7 +47,7 @@ export default function RegisterPage() {
       </form>
       <p className="mt-4 text-sm">
         {t("auth.haveAccount")}{" "}
-        <Link href="/login" className="text-brand hover:underline">
+        <Link href="/login" className="text-brand underline underline-offset-2">
           {t("nav.login")}
         </Link>
       </p>

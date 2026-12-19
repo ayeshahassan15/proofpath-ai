@@ -26,7 +26,7 @@ export function ScoreLine({ data, label }: { data: { date: string; score: number
     <figure dir="ltr">
       <div className="h-52" aria-hidden>
         <ResponsiveContainer>
-          <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
+          <LineChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
             <XAxis dataKey="date" {...axis} />
             <YAxis domain={[0, 100]} {...axis} />
@@ -45,7 +45,7 @@ export function ActivityBars({ data, label }: { data: { week: string; events: nu
     <figure dir="ltr">
       <div className="h-40" aria-hidden>
         <ResponsiveContainer>
-          <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
+          <BarChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="week" {...axis} />
             <YAxis allowDecimals={false} {...axis} />
@@ -64,7 +64,7 @@ export function SkillBars({ data, label }: { data: { name: string; score: number
     <figure dir="ltr">
       <div style={{ height: Math.max(160, data.length * 28) }} aria-hidden>
         <ResponsiveContainer>
-          <BarChart data={data} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 8 }}>
+          <BarChart accessibilityLayer={false} data={data} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 8 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
             <XAxis type="number" domain={[0, 100]} {...axis} />
             <YAxis type="category" dataKey="name" width={150} {...axis} />
