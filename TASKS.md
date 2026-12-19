@@ -14,8 +14,8 @@ Legend: `[x]` done and verified · `[~]` partly done (see note) · `[ ]` not sta
 - [x] Authentication (register, login, logout, sessions, verify email, reset password, roles)
 - [x] Health endpoints
 - [x] Frontend skeleton (Next.js App Router, design tokens, light/dark theme, i18n, layout, auth pages)
-- [x] Dockerfiles + docker-compose (written; not built here because Docker is not installed; CI builds them)
-- [x] CI workflow (.github/workflows/ci.yml; first run happens on push)
+- [x] Dockerfiles + docker-compose (images build in CI; compose stack not run here because Docker is not installed)
+- [x] CI workflow (.github/workflows/ci.yml; all jobs passing)
 - [x] Basic tests (backend: 59 passing; sandbox: 6 passing, 1 Linux-only skipped; frontend: 27 unit tests)
 
 ## Phase 2 — Career intelligence
@@ -35,12 +35,12 @@ Legend: `[x]` done and verified · `[~]` partly done (see note) · `[ ]` not sta
 - [x] Evidence engine and status ladder
 - [~] GitHub integration + repository evidence report (API + tests with mocked GitHub; not yet tried against real GitHub OAuth, needs GITHUB_CLIENT_ID/SECRET)
 - [x] Challenge templates + generator
-- [~] Sandbox service (works locally in dev mode; hardened container isolation needs Docker, not installed here)
+- [~] Sandbox service (tested in CI on Linux with resource limits; image builds in CI and runs as non-root without pip; the full locked-down compose setup has not been run)
 - [x] Python + SQL grading, rubric evaluation
 - [x] Assessment workspace + results UI (hints revealed one at a time and counted)
 
 ## Phase 5 — Learning & projects
-- [~] Learning resources + RAG (hybrid search with local hashing embeddings; pgvector path written but not run here because the extension is not installed; OpenAI/Gemini embeddings not tested without keys)
+- [~] Learning resources + RAG (hybrid search with local hashing embeddings; pgvector path tested in CI; OpenAI/Gemini embeddings not tested without keys)
 - [x] Adaptive learning plans + roadmap UI
 - [x] Portfolio projects, milestones, submissions, evaluation, reviewer queue UI
 
@@ -66,7 +66,7 @@ Legend: `[x]` done and verified · `[~]` partly done (see note) · `[ ]` not sta
 - [x] Backend + AI test suites (59 passing)
 - [x] Frontend tests (27 vitest) + Playwright 12-step learner journey (passing locally against the real backend)
 - [x] Evaluation datasets, scripts, results (docs/EVALUATION.md; LLM runs need provider keys)
-- [~] Security + accessibility review (docs/SECURITY.md, dependency audits clean; axe accessibility test written but not yet run: this PC ran out of memory, it will run in CI)
+- [x] Security + accessibility review (docs/SECURITY.md; dependency audits clean; axe WCAG 2.1 AA scan of public and signed-in pages, light/dark and RTL, passes in CI after fixes; manual screen-reader testing not done)
 
 ## Phase 9 — Deployment
 - [x] Production configuration, render.yaml, Vercel setup, docs/DEPLOYMENT.md
@@ -74,4 +74,4 @@ Legend: `[x]` done and verified · `[~]` partly done (see note) · `[ ]` not sta
 
 ## Phase 10 — Polish & final report
 - [x] README (real screenshots), docs/DATABASE.md, docs/ML.md
-- [ ] Final sweep and report
+- [x] Final sweep and report (docs/FINAL_REPORT.md)
