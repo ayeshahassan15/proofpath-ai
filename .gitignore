@@ -44,3 +44,7 @@ tmp/
 
 # Test artefacts
 backend/tests/.uploads/
+.vercel
+
+.vercel
+.env*
