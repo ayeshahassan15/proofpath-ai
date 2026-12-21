@@ -100,10 +100,15 @@ Limits to know (checked against Vercel's docs in December 2026):
    | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | optional, for GitHub evidence |
    | `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | optional, for verification and reset e-mails |
 
-   Random values in PowerShell:
-   `-join ((1..48) | % { [char](Get-Random -InputObject (48..57 + 65..90 + 97..122)) })` for a secret, and
-   `[Convert]::ToBase64String((1..32 | % { [byte](Get-Random -Max 256) })).Replace('+','-').Replace('/','_')`
-   for `TOKEN_ENCRYPTION_KEY`.
+   Random values in Windows PowerShell (uses the system's cryptographic random generator):
+   ```powershell
+   $b = New-Object byte[] 36; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b).Replace('+','-').Replace('/','_')
+   ```
+   gives a 48-character value for `SECRET_KEY` or `CRON_SECRET` (run it once for each), and
+   ```powershell
+   $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b).Replace('+','-').Replace('/','_')
+   ```
+   gives the 44-character `TOKEN_ENCRYPTION_KEY`.
 4. Deploy. The build log should end with `vercel_build: database is up to date.` Then open
    `https://<api>.vercel.app/api/health/ready`: `database` should be `ok` and `vector_backend` `pgvector`.
 
