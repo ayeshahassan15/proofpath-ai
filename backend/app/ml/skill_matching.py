@@ -1,7 +1,7 @@
 """Map free-text skill mentions to the curated taxonomy.
 
 1. Exact alias / name / slug match after normalisation (high confidence).
-2. TF-IDF character n-gram cosine similarity (scikit-learn) with a conservative threshold.
+2. TF-IDF character n-gram cosine similarity (app/ml/tfidf.py, NumPy) with a conservative threshold.
 No match is returned rather than a wrong match.
 """
 
@@ -12,8 +12,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
+
+from app.ml.tfidf import CharTfidf
 
 _NORM = re.compile(r"[^a-z0-9+#]+")
 
@@ -51,7 +51,7 @@ class SkillMatcher:
                     self.exact.setdefault(n, e)
                     labels.append(n)
                     self.label_owner.append(e)
-        self.vectorizer = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4))
+        self.vectorizer = CharTfidf(2, 4)
         self.matrix = self.vectorizer.fit_transform(labels) if labels else None
 
     def match(self, mention: str) -> Match | None:
@@ -63,7 +63,7 @@ class SkillMatcher:
             return Match(e.slug, e.name, 1.0, "exact")
         if self.matrix is None:
             return None
-        sims = cosine_similarity(self.vectorizer.transform([n]), self.matrix)[0]
+        sims = self.matrix @ self.vectorizer.transform([n])[0]  # rows are L2-normalised: dot = cosine
         idx = int(np.argmax(sims))
         if sims[idx] >= self.threshold:
             e = self.label_owner[idx]

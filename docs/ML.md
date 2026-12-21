@@ -42,7 +42,7 @@ supporting evidence, not as a demonstration.
 ## Skill matching (`app/ml/skill_matching.py`)
 
 Free-text skills (from resumes, onboarding, repositories) are mapped to the taxonomy by exact alias match, then
-TF-IDF character n-gram cosine similarity (scikit-learn) with a conservative threshold. When nothing is close enough,
+TF-IDF character n-gram cosine similarity (a small NumPy implementation in `app/ml/tfidf.py` that matches scikit-learn's `TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4))` exactly; scikit-learn was dropped to fit the serverless bundle) with a conservative threshold. When nothing is close enough,
 no match is returned; unmapped skills are shown to the learner but are not added to their record.
 
 ## Retrieval (`app/rag/`)

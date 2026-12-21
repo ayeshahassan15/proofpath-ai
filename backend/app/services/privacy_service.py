@@ -69,8 +69,10 @@ def delete_account(db: Session, user_id: uuid.UUID, password: str) -> None:
     user = db.get(User, user_id)
     if user is None or not verify_password(password, user.password_hash):
         raise UnauthorizedError("Password is incorrect", code="invalid_password")
+    from app.services import storage
+
     for doc in db.scalars(select(UserDocument).where(UserDocument.user_id == user_id)):
-        Path(doc.storage_path).unlink(missing_ok=True)
+        storage.delete(doc.storage_path)
     folder = Path(get_settings().upload_dir) / str(user_id)
     if folder.is_dir():
         shutil.rmtree(folder, ignore_errors=True)

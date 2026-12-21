@@ -105,6 +105,34 @@ def _cleanup(db: Session, payload: dict) -> dict:
     return {"sessions": a, "tokens": b}
 
 
+DAILY_KINDS = ("adapt_learning_paths", "cleanup_expired_sessions")
+
+
+def enqueue_daily_if_due(db: Session) -> list[str]:
+    """Queue each daily housekeeping job unless one was queued in the last 23 hours (idempotent)."""
+    since = utcnow() - timedelta(hours=23)
+    queued = []
+    for kind in DAILY_KINDS:
+        recent = db.scalar(select(BackgroundJob.id).where(BackgroundJob.kind == kind,
+                                                          BackgroundJob.created_at >= since).limit(1))
+        if recent is None:
+            enqueue(db, kind)
+            queued.append(kind)
+    db.commit()
+    return queued
+
+
+def run_due(max_seconds: float = 240.0, max_jobs: int = 50) -> dict:
+    """Serverless replacement for the always-on worker: called by a scheduled request (Vercel Cron)."""
+    start = time.monotonic()
+    with SessionLocal() as db:
+        queued = enqueue_daily_if_due(db)
+        ran = 0
+        while ran < max_jobs and time.monotonic() - start < max_seconds and run_one(db):
+            ran += 1
+    return {"queued": queued, "ran": ran}
+
+
 def loop(poll_seconds: float = 2.0, max_jobs: int | None = None) -> None:
     done = 0
     last_daily = 0.0

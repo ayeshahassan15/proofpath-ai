@@ -1,7 +1,7 @@
 # Deployment
 
-**Status: not deployed yet.** The configuration below is written and validated as YAML, and the CI workflow builds
-the Docker images, but no live environment exists. Deploying needs accounts that belong to the project owner.
+**Status: not deployed yet.** The configuration below is written and tested (the CI workflow builds the Docker
+images; the Vercel adaptations have unit tests), but no live environment exists. Deploying needs accounts that belong to the project owner.
 
 ## Option A: everything with Docker Compose (one server)
 
@@ -49,6 +49,69 @@ or keep code challenges disabled.
    `/api/*` rewrite, so browser requests stay same-origin and session cookies work. Redeploy after changing it
    (rewrites are fixed at build time).
 3. Do not add any API keys to Vercel; the frontend needs none.
+
+## Option C: everything on Vercel (Hobby plan, free)
+
+Two Vercel projects from the same repository, plus two Vercel Marketplace / Storage resources. No Render, no Docker.
+
+| Part | Where it runs on Vercel |
+| --- | --- |
+| API (FastAPI) | Python Function, project Root Directory `backend` (`backend/pyproject.toml` sets `entrypoint = "app.main:app"`) |
+| Learner code (Python, SQL) | Vercel Sandbox microVMs, image `vercel/sandbox/python:3.14`, network `deny-all`, destroyed after each run (`app/sandbox/vercel_runner.py`) |
+| Background jobs | A daily Vercel Cron Job calls `GET /api/internal/jobs/run` with `Authorization: Bearer $CRON_SECRET` (Hobby allows one run per day; user actions never wait on jobs) |
+| Database | Neon Postgres (free) from the Vercel Marketplace; pgvector is enabled by the first migration |
+| Uploads | A **private** Vercel Blob store; files are streamed to their owner by the API after its ownership check |
+| Migrations and reference data | `backend/vercel_build.py` runs on every deployment: `alembic upgrade head`, `seed`, `reindex`, optional demo account and admin |
+| Frontend | Next.js project, Root Directory `frontend`; `/api/*` is rewritten to the API project |
+
+Limits to know (checked against Vercel's docs in December 2026):
+- Hobby is for personal, non-commercial use only.
+- Functions run up to 300 seconds. The Python bundle must stay under 500 MB; scikit-learn and SciPy were removed
+  from the runtime dependencies for this reason (`app/ml/tfidf.py` replaces the one feature used).
+- Vercel Sandbox on Hobby: 5 active CPU hours, 420 GB-hours of memory and 5,000 sandbox creations a month, no
+  overage; when the quota is used up, code challenges return "sandbox unavailable" until the next month.
+- Vercel Functions accept request bodies up to 4.5 MB, so uploads are capped at 4 MB there (10 MB elsewhere).
+- Without `REDIS_URL`, rate limits are counted per function instance, so they are looser than on one server.
+- **Not yet verified on a live deployment:** the Vercel Sandbox and Blob code paths are covered by tests with the
+  SDK mocked, not against real Vercel services. After the first deploy, submit one code challenge and upload one
+  file to confirm them.
+
+### 1. API project
+
+1. In Vercel: **Add New → Project**, import the repository, set **Root Directory** to `backend`. Leave the build
+   settings empty (the Python preset and `vercel_build.py` are picked up from `pyproject.toml`).
+2. Before the first deploy, open the project's **Storage** tab:
+   - **Create Database → Neon** (free plan). Connect it to this project with no variable prefix, so it adds
+     `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+   - **Create → Blob**, access **Private**, and connect it to this project. It adds `BLOB_READ_WRITE_TOKEN`.
+3. **Settings → Environment Variables** (Production):
+
+   | Name | Value |
+   | --- | --- |
+   | `ENVIRONMENT` | `production` |
+   | `SECRET_KEY` | a random string of 48+ characters |
+   | `TOKEN_ENCRYPTION_KEY` | a Fernet key (32 random bytes, URL-safe base64, 44 characters) |
+   | `CRON_SECRET` | a random string of 16+ characters |
+   | `FRONTEND_URL` | `https://<frontend project>.vercel.app` (fill in after step 2 if not known yet) |
+   | `BACKEND_URL` | `https://<this project>.vercel.app` |
+   | `DEMO_MODE` | `true` to offer the labelled demo account, otherwise `false` |
+   | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | optional: makes that account an admin on the next deploy; delete `ADMIN_PASSWORD` afterwards |
+   | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GOOGLE_API_KEY` | optional; without them, labelled rule-based fallbacks are used |
+   | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | optional, for GitHub evidence |
+   | `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | optional, for verification and reset e-mails |
+
+   Random values in PowerShell:
+   `-join ((1..48) | % { [char](Get-Random -InputObject (48..57 + 65..90 + 97..122)) })` for a secret, and
+   `[Convert]::ToBase64String((1..32 | % { [byte](Get-Random -Max 256) })).Replace('+','-').Replace('/','_')`
+   for `TOKEN_ENCRYPTION_KEY`.
+4. Deploy. The build log should end with `vercel_build: database is up to date.` Then open
+   `https://<api>.vercel.app/api/health/ready`: `database` should be `ok` and `vector_backend` `pgvector`.
+
+### 2. Frontend project
+
+1. **Add New → Project**, import the same repository, set **Root Directory** to `frontend`.
+2. Environment variable `BACKEND_URL=https://<api>.vercel.app` (no trailing slash). No API keys here.
+3. Deploy. If the API's `FRONTEND_URL` was a guess, correct it and redeploy the API.
 
 ## Checklist before going public
 

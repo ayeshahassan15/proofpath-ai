@@ -64,6 +64,13 @@ def create_app() -> FastAPI:
         return response
 
     app.include_router(api_router, prefix="/api/v1")
+    if settings.on_vercel:
+        from app.core.vercel_context import VercelHeadersMiddleware
+
+        app.add_middleware(VercelHeadersMiddleware)
+    from app.api.internal import router as internal_router
+
+    app.include_router(internal_router)
 
     @app.get("/api/health", tags=["health"])
     def health():

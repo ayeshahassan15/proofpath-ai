@@ -26,6 +26,11 @@ def get_engine() -> Engine:
         kwargs: dict = {"pool_pre_ping": True, "future": True}
         if settings.database_url.startswith("sqlite"):
             kwargs["connect_args"] = {"check_same_thread": False}
+        elif settings.on_vercel:
+            # Serverless: few connections per instance, and no server-side prepared statements so the
+            # database's transaction-mode connection pooler (e.g. Neon's "-pooler" host) works.
+            kwargs.update(pool_size=2, max_overflow=3, pool_recycle=300,
+                          connect_args={"prepare_threshold": None})
         else:
             kwargs.update(pool_size=10, max_overflow=10)
         _engine = create_engine(settings.database_url, **kwargs)

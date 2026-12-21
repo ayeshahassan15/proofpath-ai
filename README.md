@@ -66,7 +66,7 @@ generate and give feedback, and their output is schema-validated and checked bef
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
 **Stack:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, TanStack Query · FastAPI, SQLAlchemy 2,
-Alembic, PostgreSQL (+ pgvector), LangGraph, scikit-learn · Vitest, Playwright, pytest · Docker, GitHub Actions.
+Alembic, PostgreSQL (+ pgvector), LangGraph, NumPy · Vitest, Playwright, pytest · Docker, GitHub Actions.
 
 ## Run it locally
 
@@ -142,4 +142,4 @@ extraction F1 0.971 on 5 fictional resumes; resource retrieval hit-rate@3 0.733;
   accredited certifications or predictions of job outcomes.
 - The non-English translations have not been reviewed by native speakers.
 - No legal or compliance assessment (for example GDPR) has been done.
-- The app is not deployed yet; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- The app is not deployed yet. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers Docker Compose, Vercel + Render, and an all-Vercel setup on the free Hobby plan (Vercel Sandbox, Blob, Neon, Cron).

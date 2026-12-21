@@ -81,10 +81,10 @@ async def save_upload(db: Session, user_id: uuid.UUID, upload: UploadFile, kind:
     ext = Path(filename).suffix.lower()
     if ext not in ALLOWED or (allowed_exts and ext not in allowed_exts):
         raise ValidationFailed(f"File type {ext or '(none)'} is not allowed")
-    limit = settings.max_upload_mb * 1024 * 1024
+    limit = settings.upload_limit_mb * 1024 * 1024
     data = await upload.read(limit + 1)
     if len(data) > limit:
-        raise ValidationFailed(f"File is larger than {settings.max_upload_mb} MB")
+        raise ValidationFailed(f"File is larger than {settings.upload_limit_mb} MB")
     if not data:
         raise ValidationFailed("File is empty")
     if not _sniff(ext, data[:2048]):
@@ -93,39 +93,40 @@ async def save_upload(db: Session, user_id: uuid.UUID, upload: UploadFile, kind:
         _validate_docx(data)
     digest = hashlib.sha256(data).hexdigest()
     doc_id = uuid.uuid4()
-    folder = Path(settings.upload_dir) / str(user_id)
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{doc_id}{ext}"
-    path.write_bytes(data)
+    from app.services import storage
+
+    path = storage.save(f"{user_id}/{doc_id}{ext}", data, ALLOWED[ext])
     safe_name = _SAFE.sub("_", Path(filename).name)[:200]
     doc = UserDocument(id=doc_id, user_id=user_id, kind=kind, filename=safe_name, mime_type=ALLOWED[ext],
-                       size_bytes=len(data), storage_path=str(path), sha256=digest, status="uploaded")
+                       size_bytes=len(data), storage_path=path, sha256=digest, status="uploaded")
     db.add(doc)
     db.flush()
     return doc
 
 
 def extract_text(doc: UserDocument) -> str:
-    path = Path(doc.storage_path)
-    ext = path.suffix.lower()
+    from app.services import storage
+
+    ext = storage.suffix(doc.storage_path)
+    data = storage.read(doc.storage_path)
     if ext == ".pdf":
         from pypdf import PdfReader
 
-        reader = PdfReader(str(path))
+        reader = PdfReader(io.BytesIO(data))
         if len(reader.pages) > 30:
             raise ValidationFailed("PDF has too many pages for a resume (max 30)")
         text = "\n".join((page.extract_text() or "") for page in reader.pages)
     elif ext == ".docx":
         import docx
 
-        d = docx.Document(str(path))
+        d = docx.Document(io.BytesIO(data))
         parts = [p.text for p in d.paragraphs]
         for table in d.tables:
             for row in table.rows:
                 parts.append(" | ".join(c.text for c in row.cells))
         text = "\n".join(parts)
     elif ext in TEXT_KINDS:
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = data.decode("utf-8", errors="replace")
     else:
         raise ValidationFailed("Text cannot be extracted from this file type")
     text = re.sub(r"[ \t]+", " ", text)
@@ -148,10 +149,9 @@ def get_user_document(db: Session, user_id: uuid.UUID, doc_id: uuid.UUID) -> Use
 
 def delete_document(db: Session, user_id: uuid.UUID, doc_id: uuid.UUID) -> None:
     doc = get_user_document(db, user_id, doc_id)
-    try:
-        Path(doc.storage_path).unlink(missing_ok=True)
-    except OSError:
-        pass
+    from app.services import storage
+
+    storage.delete(doc.storage_path)
     doc.deleted_at = utcnow()
     doc.extracted_text = None
     doc.extraction = None

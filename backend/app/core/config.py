@@ -5,6 +5,7 @@ Secrets are only ever read from the environment (or a local, git-ignored .env fi
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from typing import Literal
 
@@ -80,9 +81,17 @@ class Settings(BaseSettings):
     sandbox_url: str | None = "http://localhost:8100"
     sandbox_token: str | None = None
     sandbox_timeout_seconds: float = 20.0
+    # Where learner code runs: "service" (the /sandbox HTTP service), "vercel" (Vercel Sandbox microVMs) or
+    # "auto" (vercel when running on Vercel, otherwise service).
+    sandbox_backend: Literal["auto", "service", "vercel"] = "auto"
+
+    # Scheduled jobs on serverless hosts call /api/internal/jobs/run with "Authorization: Bearer <CRON_SECRET>".
+    cron_secret: str | None = None
 
     # Uploads
     upload_dir: str = "storage/uploads"
+    # "local" (upload_dir), "blob" (Vercel Blob, private store) or "auto" (blob when a Blob store is connected).
+    storage_backend: Literal["auto", "local", "blob"] = "auto"
     max_upload_mb: int = 10
 
     # Rate limits (requests per minute)
@@ -100,6 +109,28 @@ class Settings(BaseSettings):
         elif v.startswith("postgresql://"):
             v = "postgresql+psycopg://" + v[len("postgresql://") :]
         return v
+
+    @property
+    def on_vercel(self) -> bool:
+        return os.environ.get("VERCEL") == "1"
+
+    @property
+    def upload_limit_mb(self) -> int:
+        # Vercel Functions reject request bodies over 4.5 MB.
+        return min(self.max_upload_mb, 4) if self.on_vercel else self.max_upload_mb
+
+    @property
+    def resolved_sandbox_backend(self) -> str:
+        if self.sandbox_backend != "auto":
+            return self.sandbox_backend
+        return "vercel" if self.on_vercel else "service"
+
+    @property
+    def resolved_storage_backend(self) -> str:
+        if self.storage_backend != "auto":
+            return self.storage_backend
+        has_blob = bool(os.environ.get("BLOB_READ_WRITE_TOKEN") or os.environ.get("BLOB_STORE_ID"))
+        return "blob" if has_blob else "local"
 
     @property
     def is_production(self) -> bool:
@@ -130,6 +161,8 @@ class Settings(BaseSettings):
                 problems.append("SECRET_KEY must be set to a strong random value")
             if not self.token_encryption_key:
                 problems.append("TOKEN_ENCRYPTION_KEY must be set")
+            if self.on_vercel and self.resolved_storage_backend != "blob":
+                problems.append("Connect a private Vercel Blob store: function file systems are not persistent")
         return problems
 
 

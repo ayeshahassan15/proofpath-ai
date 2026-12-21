@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -49,8 +49,11 @@ def list_documents(kind: str | None = None, current: CurrentUser = Depends(get_c
 def download_document(doc_id: uuid.UUID, current: CurrentUser = Depends(get_current_user),
                       db: Session = Depends(get_db)):
     doc = document_service.get_user_document(db, current.id, doc_id)
-    return FileResponse(doc.storage_path, media_type=doc.mime_type, filename=doc.filename,
-                        headers={"Content-Disposition": f'attachment; filename="{doc.filename}"'})
+    from app.services import storage
+
+    return Response(storage.read(doc.storage_path), media_type=doc.mime_type,
+                    headers={"Content-Disposition": f'attachment; filename="{doc.filename}"',
+                             "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
 
 
 @router.delete("/documents/{doc_id}", status_code=204)

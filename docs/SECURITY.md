@@ -41,6 +41,10 @@ It is not a certification or a compliance statement; no GDPR or other legal comp
 - The sandbox's container image (Phase 9) adds a non-root user, no network, a read-only filesystem and dropped
   capabilities. **Without that image (local development on Windows), the sandbox only has process-level limits and
   is not a security boundary.** `/health` reports `isolated: false` in that case.
+- On an all-Vercel deployment, learner code runs in Vercel Sandbox instead: a fresh Firecracker microVM per run,
+  network policy `deny-all` (no outbound traffic or DNS), a session time limit and a per-command kill timer; the
+  microVM is destroyed afterwards. Uploads go to a private Vercel Blob store (no public URLs). The cron endpoint
+  `/api/internal/jobs/run` returns 404 unless `CRON_SECRET` is set and 401 without the matching bearer token.
 
 **HTTP**
 - Security headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy:
