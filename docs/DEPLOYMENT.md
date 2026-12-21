@@ -1,7 +1,10 @@
 # Deployment
 
-**Status: not deployed yet.** The configuration below is written and tested (the CI workflow builds the Docker
-images; the Vercel adaptations have unit tests), but no live environment exists. Deploying needs accounts that belong to the project owner.
+**Status: deployed with Option C (all on Vercel, Hobby plan) on 21 December 2026.** Website
+https://proofpath-web.vercel.app, API https://proofpath-ai-lemon.vercel.app. Checked live that day: demo sign-in,
+private Blob upload/download/delete, a SQL and a Python challenge graded in Vercel Sandbox (create, run, stop and
+delete visible in the function logs), and `/api/health/ready` (database ok, pgvector). No AI provider key is set,
+so AI features use the labelled rule-based fallbacks. Options A and B are not deployed. Deploying needs accounts that belong to the project owner.
 
 ## Option A: everything with Docker Compose (one server)
 
@@ -72,9 +75,8 @@ Limits to know (checked against Vercel's docs in December 2026):
   overage; when the quota is used up, code challenges return "sandbox unavailable" until the next month.
 - Vercel Functions accept request bodies up to 4.5 MB, so uploads are capped at 4 MB there (10 MB elsewhere).
 - Without `REDIS_URL`, rate limits are counted per function instance, so they are looser than on one server.
-- **Not yet verified on a live deployment:** the Vercel Sandbox and Blob code paths are covered by tests with the
-  SDK mocked, not against real Vercel services. After the first deploy, submit one code challenge and upload one
-  file to confirm them.
+- The Vercel Sandbox and Blob paths are covered by unit tests with the SDK mocked, and were checked once on the live
+  deployment (see Status above).
 
 ### 1. API project
 
