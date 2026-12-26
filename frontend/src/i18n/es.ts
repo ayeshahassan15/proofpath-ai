@@ -108,6 +108,11 @@ const es: DeepPartial<Dict> = {
     placeholder: "p. ej., ¿En qué debería centrarme este mes?", ask: "Preguntar", speak: "Hablar", stop: "Detener", listen: "Leer en voz alta",
     corrections: "Correcciones", caveats: "Advertencias", actions: "Acciones sugeridas", voiceUnsupported: "Este navegador no admite entrada de voz.",
     explainGap: "Explicar mi preparación" },
+  ai: {
+    freeNotice: "Los comentarios de IA usan el plan gratuito de Google. Google puede leer lo que escribes y usarlo para mejorar sus productos, así que no incluyas datos privados.",
+    countryOff: "Las funciones de IA aún no están disponibles en tu país. Todo lo demás funciona con normalidad.",
+    noCountry: "Añade tu país en tu perfil para usar las funciones de IA.",
+  },
   interview: {
     title: "Entrevista de práctica",
     sub: "Responde preguntas para el puesto que buscas y recibe comentarios sobre cada respuesta.",

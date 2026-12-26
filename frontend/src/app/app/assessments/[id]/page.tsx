@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Lightbulb } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { AiNotice } from "@/components/ai-notice";
 import { Badge, Button, Card, CardTitle, CodeBlock, ErrorState, InlineError, Loading, Notice, PageHeader, Prose, SourceLabel, Textarea, cx } from "@/components/ui";
 import { get, post } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -127,6 +128,7 @@ export default function Workspace() {
                   <ul aria-live="polite" className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted">{hints.map((h) => <li key={h}>{h}</li>)}</ul>
                 </div>
               )}
+              <AiNotice />
               <InlineError error={submit.error} />
               <Button type="submit" disabled={!canSubmit} loading={submit.isPending}>{submit.isPending ? t("assess.submitting") : t("assess.submit")}</Button>
             </form>

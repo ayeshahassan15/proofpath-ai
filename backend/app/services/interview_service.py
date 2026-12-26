@@ -23,18 +23,13 @@ from app.core.exceptions import (
 )
 from app.database.base import utcnow
 from app.llm.base import LLMError
-from app.llm.registry import routes_for
-from app.llm.service import CallContext, complete_structured, ensure_ai_available
+from app.llm.service import CallContext, ai_status, complete_structured, ensure_ai_available
 from app.models import ActivityEvent, InterviewSession
 from app.services import gap_service
 from app.services.audit import record_activity
 
 # Every interview costs the owner AI credit, so each learner has a daily limit.
 DAILY_LIMIT = 5
-
-
-def available() -> bool:
-    return bool(routes_for("interview_questions"))
 
 
 def _busy() -> ServiceUnavailableError:
@@ -56,7 +51,7 @@ def overview(db: Session, user_id: uuid.UUID) -> dict:
     rows = db.scalars(select(InterviewSession).where(InterviewSession.user_id == user_id)
                       .order_by(InterviewSession.created_at.desc()).limit(20))
     track = gap_service.user_target_track(db, user_id)
-    return {"available": available(), "track": track.name if track else None, "daily_limit": DAILY_LIMIT,
+    return {"ai": ai_status(db, user_id, "interview_questions"), "track": track.name if track else None, "daily_limit": DAILY_LIMIT,
             "items": [{"id": str(s.id), "status": s.status, "track": s.track.name if s.track else None,
                        "score": s.score, "created_at": s.created_at.isoformat()} for s in rows]}
 

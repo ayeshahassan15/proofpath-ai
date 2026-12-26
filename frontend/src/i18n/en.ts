@@ -116,6 +116,11 @@ const en = {
     placeholder: "e.g. What should I focus on this month?", ask: "Ask", speak: "Speak", stop: "Stop", listen: "Read aloud",
     corrections: "Corrections", caveats: "Caveats", actions: "Suggested actions", voiceUnsupported: "Voice input is not supported in this browser.",
     explainGap: "Explain my readiness" },
+  ai: {
+    freeNotice: "AI feedback uses Google's free plan. Google may read what you write and use it to improve its products, so leave out private details.",
+    countryOff: "AI features are not available in your country yet. Everything else works as normal.",
+    noCountry: "Add your country in your profile to use AI features.",
+  },
   interview: {
     title: "Practice interview",
     sub: "Answer questions for your target job and get feedback on every answer.",

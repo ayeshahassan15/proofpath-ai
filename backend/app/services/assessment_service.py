@@ -352,7 +352,7 @@ def submit(db: Session, user_id: uuid.UUID, attempt_id: uuid.UUID, payload: dict
     _, values = run_graph(
         assessment_evaluation_graph(), "assessment_evaluation", user_id,
         {"challenge": challenge_payload, "submission": {"text": answer_for_ai}, "deterministic": det,
-         "language": language},
+         "language": language, "has_upload": bool(doc_text)},
         {"challenge_id": str(ch.id), "type": ch.challenge_type}, "feedback",
     )
     det = values["deterministic"]

@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     openai_api_key: str | None = None
     anthropic_api_key: str | None = None
     google_api_key: str | None = None
+    # "free" keeps uploads away from Gemini and turns it off in some countries; see app/llm/free_plan.py.
+    gemini_plan: Literal["free", "paid"] = "free"
     llm_default_provider: str | None = None  # openai | anthropic | gemini
     llm_routing: str | None = None  # JSON override of task routing
     llm_timeout_seconds: float = 60.0

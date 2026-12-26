@@ -129,14 +129,16 @@ Limits to know (checked against Vercel's docs in December 2026):
 
 AI feedback, AI practice tests and practice interviews need one provider key on the **API** project. For Gemini:
 
-1. Create a key at `https://aistudio.google.com/apikey`. Use a project whose plan is **Paid**: Google's terms say not to
-   send personal information on the free plan, and allow only the paid plan for people in the EEA, UK and Switzerland.
-   Learners upload CVs, so the free plan does not fit this app as it is.
+1. Create a key at `https://aistudio.google.com/apikey`. `GEMINI_PLAN` says which Google plan the key's project is on:
+   - `free` (default): Google's terms say not to send personal information and not to serve people in the EEA, UK and
+     Switzerland. The app then never sends uploaded files (CVs are read by the built-in rules) and turns Gemini off for
+     anyone whose profile country is missing or not on the list in `app/llm/free_plan.py`.
+   - `paid`: set it only once the project's plan in AI Studio is **Paid**. It lifts those limits.
 2. Add `GOOGLE_API_KEY` to the API project's Production environment variables and redeploy. Never put it in the
    frontend project or in the repository.
 3. `/api/health/ready` then shows `"gemini": "configured"`. That only means a key is present; an admin can check that
    it works under **Admin → Providers → Test**.
-4. Set a monthly spend cap in AI Studio. Each learner can start 5 practice interviews a day.
+4. On the paid plan, set a monthly spend cap in AI Studio. Each learner can start 5 practice interviews a day.
 
 ## Checklist before going public
 

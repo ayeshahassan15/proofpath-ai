@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AiNotice } from "@/components/ai-notice";
 import { Badge, Button, ButtonLink, Card, CardTitle, ErrorState, InlineError, Loading, Notice, PageHeader } from "@/components/ui";
 import { get, post } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -22,7 +23,7 @@ export default function InterviewsPage() {
   });
   if (q.isLoading) return <Loading />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
-  const { available, track, items, daily_limit } = q.data!;
+  const { ai, track, items, daily_limit } = q.data!;
   // Stay in the waiting state until the interview page opens, so the button cannot be pressed twice.
   const starting = start.isPending || start.isSuccess;
 
@@ -30,8 +31,8 @@ export default function InterviewsPage() {
     <>
       <PageHeader title={t("interview.title")} sub={t("interview.sub")} />
       <Card>
-        {!available ? (
-          <Notice>{t("interview.unavailable")}</Notice>
+        {!ai.available ? (
+          ai.reason === "not_configured" ? <Notice>{t("interview.unavailable")}</Notice> : <AiNotice status={ai} className="text-sm" />
         ) : !track ? (
           <div className="space-y-3 text-sm">
             <p>{t("interview.noTrack")}</p>
@@ -44,8 +45,9 @@ export default function InterviewsPage() {
               <li>{t("interview.rule1")}</li>
               <li>{t("interview.rule2")}</li>
               <li>{t("interview.rule3")}</li>
-              <li>{t("interview.privacy")}</li>
+              {!ai.free_plan && <li>{t("interview.privacy")}</li>}
             </ul>
+            <AiNotice status={ai} />
             <Button onClick={() => start.mutate()} loading={starting}>{t("interview.start")}</Button>
             {starting && <p role="status" className="text-sm text-muted">{t("interview.preparing")}</p>}
             <InlineError error={start.error} />

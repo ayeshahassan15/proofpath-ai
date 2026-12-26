@@ -203,7 +203,7 @@ def _evaluate(db: Session, user_id: uuid.UUID, m: ProjectMilestone, sub: Project
     try:
         result = complete_structured(
             db, CallContext(task="assessment_feedback", user_id=user_id, prompt_version=project_agent.PROMPT_VERSION_EVAL,
-                            language=lang),
+                            language=lang, has_upload=bool(docs)),
             project_agent.MilestoneEvaluation, system=project_agent.EVAL_SYSTEM,
             user=project_agent.eval_prompt(md, notes, sub.links, _repo_summary(db, user_id, sub.links), lang),
         )

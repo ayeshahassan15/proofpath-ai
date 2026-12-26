@@ -49,7 +49,7 @@ def test_full_interview_is_scored_in_python_and_adds_no_evidence(learner, mock_l
     assert learner.post(f"/api/v1/interviews/{iv['id']}/review").json()["score"] == done["score"]
     assert len(mock_llm.calls) == calls  # a finished interview is not scored (or paid for) twice
     listed = learner.get("/api/v1/interviews").json()
-    assert listed["available"] and listed["items"][0]["score"] == done["score"]
+    assert listed["ai"]["available"] and listed["items"][0]["score"] == done["score"]
     skills = learner.get("/api/v1/me/export").json()["tables"]
     assert "skill_evidence" not in skills and "secret point" not in str(skills["interview_sessions"])
 
@@ -87,9 +87,8 @@ def test_daily_limit_survives_deleting(learner, mock_llm, monkeypatch):
 def test_needs_ai_and_target_job(client, monkeypatch):
     client.register()
     assert client.post("/api/v1/interviews", json={}).status_code == 422
-    monkeypatch.setattr("app.services.interview_service.routes_for", lambda task: [])
     monkeypatch.setattr("app.llm.service.routes_for", lambda task: [])
-    assert client.get("/api/v1/interviews").json()["available"] is False
+    assert client.get("/api/v1/interviews").json()["ai"]["available"] is False
     assert client.post("/api/v1/interviews", json={}).status_code == 503
 
 

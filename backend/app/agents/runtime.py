@@ -62,7 +62,8 @@ def llm_structured(state: dict, task: str, schema, *, system: str, user: str, pr
                    max_tokens: int = 4096) -> tuple[StructuredResult, dict]:
     """Call the LLM from a node with usage logged against the workflow. Returns (result, state_update)."""
     ctx = CallContext(task=task, user_id=_uuid(state.get("user_id")), workflow_id=_uuid(state.get("workflow_id")),
-                      prompt_version=prompt_version, language=state.get("language", "en"))
+                      prompt_version=prompt_version, language=state.get("language", "en"),
+                      has_upload=bool(state.get("has_upload")) or task == "resume_extraction")
     with session_scope() as db:
         result = complete_structured(db, ctx, schema, system=system, user=user, max_tokens=max_tokens)
     update = {

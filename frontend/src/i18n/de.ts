@@ -106,6 +106,11 @@ const de: DeepPartial<Dict> = {
     placeholder: "z. B. Worauf sollte ich mich diesen Monat konzentrieren?", ask: "Fragen", speak: "Sprechen", stop: "Stopp",
     listen: "Vorlesen", corrections: "Korrekturen", caveats: "Hinweise", actions: "Vorgeschlagene Schritte",
     voiceUnsupported: "Spracheingabe wird von diesem Browser nicht unterstützt.", explainGap: "Meine Bereitschaft erklären" },
+  ai: {
+    freeNotice: "Das KI-Feedback nutzt den kostenlosen Tarif von Google. Google kann lesen, was du schreibst, und es zur Verbesserung seiner Produkte verwenden. Gib deshalb keine privaten Daten an.",
+    countryOff: "KI-Funktionen sind in deinem Land noch nicht verfügbar. Alles andere funktioniert wie gewohnt.",
+    noCountry: "Trage dein Land in deinem Profil ein, um KI-Funktionen zu nutzen.",
+  },
   interview: {
     title: "Übungsinterview",
     sub: "Beantworte Fragen für deinen Zielberuf und erhalte Feedback zu jeder Antwort.",

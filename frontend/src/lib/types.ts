@@ -276,8 +276,10 @@ export type Interview = {
   is_mock: boolean;
 };
 
+export type AiStatus = { available: boolean; reason: "not_configured" | "country" | "no_country" | null; free_plan: boolean };
+
 export type InterviewOverview = {
-  available: boolean;
+  ai: AiStatus;
   track: string | null;
   daily_limit: number;
   items: { id: string; status: Interview["status"]; track: string | null; score: number | null; created_at: string }[];

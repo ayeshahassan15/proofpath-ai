@@ -106,6 +106,11 @@ const fr: DeepPartial<Dict> = {
     placeholder: "ex. : Sur quoi me concentrer ce mois-ci ?", ask: "Demander", speak: "Parler", stop: "Arrêter", listen: "Lire à voix haute",
     corrections: "Corrections", caveats: "Réserves", actions: "Actions suggérées", voiceUnsupported: "La saisie vocale n'est pas prise en charge par ce navigateur.",
     explainGap: "Expliquer ma préparation" },
+  ai: {
+    freeNotice: "Les avis de l'IA utilisent l'offre gratuite de Google. Google peut lire ce que vous écrivez et s'en servir pour améliorer ses produits : n'indiquez pas d'informations privées.",
+    countryOff: "Les fonctions d'IA ne sont pas encore disponibles dans votre pays. Tout le reste fonctionne normalement.",
+    noCountry: "Ajoutez votre pays dans votre profil pour utiliser les fonctions d'IA.",
+  },
   interview: {
     title: "Entretien d'entraînement",
     sub: "Répondez à des questions pour le poste visé et recevez un avis sur chaque réponse.",

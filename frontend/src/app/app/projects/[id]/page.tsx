@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { AiNotice } from "@/components/ai-notice";
 import { Badge, Button, Card, CardTitle, ErrorState, Field, InlineError, Input, Loading, Notice, PageHeader, Prose, SourceLabel, Textarea } from "@/components/ui";
 import { get, patch, post } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -74,6 +75,7 @@ function MilestoneCard({ m, projectId }: { m: ProjectMilestone; projectId: strin
         <form className="mt-4 space-y-3 border-t border-border pt-4" onSubmit={(e) => { e.preventDefault(); submit.mutate(); }}>
           <Field label={t("projects.notes")}>{(id) => <Textarea id={id} value={notes} onChange={(e) => setNotes(e.target.value)} />}</Field>
           <Field label={t("projects.links")} optional hint="https://…">{(id, d) => <Input id={id} aria-describedby={d} value={links} onChange={(e) => setLinks(e.target.value)} />}</Field>
+          <AiNotice />
           <InlineError error={submit.error} />
           <Button type="submit" loading={submit.isPending} disabled={!notes.trim() && !links.trim()}>{t("projects.submit")}</Button>
         </form>
