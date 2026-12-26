@@ -8,6 +8,8 @@ import { Button, Field, InlineError, Input, Loading, Notice } from "@/components
 import { get, post } from "@/lib/api";
 import { useSession } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { hardRedirect } from "@/lib/navigation";
+import type { User } from "@/lib/types";
 
 type Status = { required: boolean; code_sent: boolean; resend_in_seconds: number };
 
@@ -24,22 +26,55 @@ function useCountdown(until: number) {
 export default function VerifyEmailPage() {
   const { t } = useI18n();
   const router = useRouter();
-  const qc = useQueryClient();
   const { user, isLoading } = useSession();
   const mustVerify = !!user?.email_verification_required;
+
+  useEffect(() => {
+    if (isLoading) return;
+    if (!user) router.replace("/login");
+    else if (!mustVerify) router.replace(user.onboarding_completed ? "/app" : "/app/onboarding");
+  }, [isLoading, user, mustVerify, router]);
+
+  return (
+    <AuthCard title={t("auth.verifyTitle")}>
+      {/* Next.js keeps visited pages and their state in memory (cacheComponents). The key gives every account a fresh
+          form, so nothing typed or clicked for one account carries over to the next. */}
+      {!user && <Loading />}
+      {user && mustVerify && <VerifyForm key={user.id} user={user} />}
+      {user && !mustVerify && (
+        <div role="status">
+          <Notice tone="ok">{t("auth.verifyDone")}</Notice>
+        </div>
+      )}
+    </AuthCard>
+  );
+}
+
+function VerifyForm({ user }: { user: User }) {
+  const { t } = useI18n();
+  const router = useRouter();
+  const qc = useQueryClient();
   const [code, setCode] = useState("");
 
+  // Get the next page and its (public) lists ready while the person types, so it opens without a loading screen.
+  useEffect(() => {
+    if (user.onboarding_completed) return router.prefetch("/app");
+    router.prefetch("/app/onboarding");
+    qc.prefetchQuery({ queryKey: ["careers"], queryFn: () => get("/careers") });
+    qc.prefetchQuery({ queryKey: ["catalog"], queryFn: () => get("/skills/catalog") });
+  }, [user.onboarding_completed, router, qc]);
+
+  const statusKey = ["email-verification", user.id];
   const status = useQuery({
-    queryKey: ["email-verification"],
+    queryKey: statusKey,
     queryFn: () => get<Status>("/auth/email-verification"),
-    enabled: mustVerify,
     staleTime: 0,
   });
   const wait = useCountdown(status.dataUpdatedAt + (status.data?.resend_in_seconds ?? 0) * 1000);
 
   const verify = useMutation({
     mutationFn: () => post("/auth/verify-email", { code }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["session"] }), // the effect below then moves on
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["session"] }), // the page above then moves on
   });
   const resend = useMutation({
     mutationFn: () => post("/auth/resend-verification"),
@@ -47,35 +82,21 @@ export default function VerifyEmailPage() {
       setCode("");
       verify.reset();
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["email-verification"] }),
+    onSettled: () => qc.invalidateQueries({ queryKey: statusKey }),
   });
   const startOver = useMutation({
     mutationFn: () => post("/auth/logout"),
-    onSuccess: () => {
-      qc.clear();
-      router.replace("/register");
-    },
+    // A full page load, not router.replace: it also empties the sign-up form, which still holds the old password.
+    onSuccess: () => hardRedirect("/register"),
   });
 
-  useEffect(() => {
-    if (isLoading || startOver.isPending || startOver.isSuccess) return;
-    if (!user) router.replace("/login");
-    else if (!mustVerify) router.replace("/app");
-  }, [isLoading, user, mustVerify, router, startOver.isPending, startOver.isSuccess]);
-
-  if (!user || !mustVerify || status.isLoading) {
-    return (
-      <AuthCard title={t("auth.verifyTitle")}>
-        <Loading />
-      </AuthCard>
-    );
-  }
+  if (status.isLoading) return <Loading />;
 
   const sent = !!status.data?.code_sent;
   // The address stays left-to-right inside right-to-left sentences.
   const [before, after] = t(sent ? "auth.verifyIntro" : "auth.verifyNotSent", { email: "\u0000" }).split("\u0000");
   return (
-    <AuthCard title={t("auth.verifyTitle")}>
+    <>
       <p className="mb-4 text-sm">
         {before}
         <bdi className="font-medium break-all">{user.email}</bdi>
@@ -89,11 +110,11 @@ export default function VerifyEmailPage() {
             verify.mutate();
           }}
         >
-          <Field label={t("auth.verifyCode")} hint={t("auth.verifyHelp")}>
-            {(id, d) => (
+          <Notice>{t("auth.verifyHelp")}</Notice>
+          <Field label={t("auth.verifyCode")}>
+            {(id) => (
               <Input
                 id={id}
-                aria-describedby={d}
                 className="text-center text-lg tracking-[0.4em]"
                 dir="ltr"
                 inputMode="numeric"
@@ -129,10 +150,11 @@ export default function VerifyEmailPage() {
           type="button"
           className="text-sm text-brand underline underline-offset-2"
           onClick={() => startOver.mutate()}
+          disabled={startOver.isPending || startOver.isSuccess}
         >
           {t("auth.verifyOther")}
         </button>
       </div>
-    </AuthCard>
+    </>
   );
 }

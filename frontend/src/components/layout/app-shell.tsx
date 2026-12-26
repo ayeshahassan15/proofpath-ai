@@ -146,7 +146,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-6xl">{children}</div>
+          {/* The key resets forms when a different account signs in, so answers never move between accounts. */}
+          <div key={user.id} className="mx-auto max-w-6xl">
+            {children}
+          </div>
         </main>
       </div>
     </div>

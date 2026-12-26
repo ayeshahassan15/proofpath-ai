@@ -28,6 +28,7 @@ const es: DeepPartial<Dict> = {
     forgotBtn: "Enviar enlace", forgotSent: "Si existe una cuenta con ese correo, se ha enviado un enlace.",
     resetTitle: "Elige una nueva contraseña", resetBtn: "Actualizar contraseña", resetDone: "Contraseña actualizada. Ya puedes iniciar sesión.",
     verifyTitle: "Verifica tu correo",
+    verifyDone: "Tu correo está verificado. Abriendo ProofPath…",
     verifyIntro: "Enviamos un código de 6 dígitos a {email}. Escríbelo abajo para continuar.",
     verifyNotSent: "Pulsa el botón y enviaremos un código de 6 dígitos a {email}.",
     verifyCode: "Código de 6 dígitos",
