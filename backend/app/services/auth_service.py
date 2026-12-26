@@ -72,8 +72,10 @@ def register(db: Session, *, name: str, email: str, password: str, language: str
     email = email.lower().strip()
     if db.scalar(select(User.id).where(User.email == email)):
         raise ConflictError("An account with this email already exists", code="email_taken")
-    if get_settings().email_configured and not verified:
-        email_verification.check_domain_accepts_email(email)
+    if not verified:
+        email_verification.reject_disposable(email)
+        if get_settings().email_configured:
+            email_verification.check_domain_accepts_email(email)
     user = User(name=name.strip(), email=email, password_hash=hash_password(password),
                 email_verified_at=utcnow() if verified else None)
     db.add(user)

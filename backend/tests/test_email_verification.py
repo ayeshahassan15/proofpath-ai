@@ -193,6 +193,18 @@ def test_domain_that_cannot_receive_mail_is_rejected_at_signup(client, monkeypat
     assert r.status_code == 422 and r.json()["error"]["code"] == "email_undeliverable"
 
 
+@pytest.mark.parametrize("domain", ["mailinator.com", "MAILINATOR.com", "inbox.mailinator.com", "yopmail.com"])
+def test_temporary_email_services_are_refused(client, domain):
+    r = client.post("/api/v1/auth/register", json={"name": "X", "email": f"x@{domain}", "password": PW})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "email_disposable"
+
+
+@pytest.mark.parametrize("domain", ["gmail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com", "yahoo.com.pk",
+                                    "icloud.com", "proton.me", "some-company.com.pk"])
+def test_everyday_email_services_are_allowed(domain):
+    email_verification.reject_disposable(f"x@{domain}")
+
+
 def test_dns_trouble_does_not_block_signup(monkeypatch):
     def broken(*_, **__):
         raise EmailUndeliverableError("lookup error") from OSError("network down")

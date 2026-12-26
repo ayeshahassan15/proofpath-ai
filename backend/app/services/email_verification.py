@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import dns.resolver
+from disposable_email_domains import blocklist
 from email_validator import EmailNotValidError, EmailUndeliverableError, validate_email
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -45,6 +46,16 @@ class VerificationStatus:
 
 def is_required(user: User) -> bool:
     return get_settings().email_configured and user.email_verified_at is None and not user.is_demo
+
+
+def reject_disposable(email: str) -> None:
+    """Refuse known throwaway inbox services. New ones appear all the time, so update the package now and then."""
+    labels = email.rsplit("@", 1)[-1].lower().split(".")
+    # These services also hand out subdomains, so check every parent domain too.
+    if any(".".join(labels[i:]) in blocklist for i in range(len(labels) - 1)):
+        raise ValidationFailed(
+            "Temporary email addresses are not accepted. Please use the email you normally use.", code="email_disposable"
+        )
 
 
 def _dns_works() -> bool:
