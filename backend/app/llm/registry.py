@@ -18,14 +18,17 @@ DEFAULT_MODELS: dict[str, dict[str, str]] = {
     "anthropic": {"economy": "claude-haiku-5-5", "standard": "claude-sonnet-5-5", "strong": "claude-sonnet-5-5"},
     "openai": {"economy": "gpt-5.4-mini", "standard": "gpt-5.4", "strong": "gpt-5.5"},
     # The 2.5 models only answer projects that already used them, so a new key needs the 3.x models.
-    "gemini": {"economy": "gemini-3.5-flash-lite", "standard": "gemini-3.8-flash", "strong": "gemini-3.8-flash"},
+    "gemini": {"economy": "gemini-3.5-flash-lite", "standard": "gemini-4-hydrogen", "strong": "gemini-4-hydrogen"},
     "mock": {"economy": "mock-1", "standard": "mock-1", "strong": "mock-1"},
 }
+
+# Google's models are often overloaded one at a time (503, or no answer for a minute), so other models take over.
+GEMINI_BACKUPS = ["gemini-3.5-flash-lite", "gemini-3.6-flash"]
 
 # USD per million tokens (input, output). Sources, checked 2026-12-19:
 #  - Anthropic: platform.claude.com/docs/en/about-claude/pricing
 #  - OpenAI: openai.com/api/pricing
-#  - Gemini: aistudio.google.com/docs/pricing (checked 2026-12-26). gemini-3.8-flash is listed at the price that
+#  - Gemini: aistudio.google.com/docs/pricing (checked 2026-12-26). gemini-3.6-flash is listed at the price that
 #    starts on 2027-01-01; it is half that until then. On Google's free plan nothing is charged.
 PRICING: dict[str, tuple[float, float]] = {
     "claude-haiku-5-5": (0.10, 0.50),
@@ -35,7 +38,8 @@ PRICING: dict[str, tuple[float, float]] = {
     "gpt-5.4": (2.5, 15.0),
     "gpt-5.4-mini": (0.75, 4.5),
     "gemini-3.5-flash-lite": (0.30, 2.50),
-    "gemini-3.8-flash": (1.50, 7.50),
+    "gemini-3.6-flash": (1.50, 7.50),
+    "gemini-4-hydrogen": (1.50, 7.50),
     "mock-1": (0.0, 0.0),
 }
 
@@ -126,6 +130,8 @@ def routes_for(task: str) -> list[Route]:
         r = Route(name, DEFAULT_MODELS[name][tier])
         if r not in routes:
             routes.append(r)
+    if "gemini" in order:
+        routes += [r for m in GEMINI_BACKUPS if (r := Route("gemini", m)) not in routes]
     if not routes and s.mock_llm_allowed:
         routes.append(Route("mock", "mock-1"))
     return routes
