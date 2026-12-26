@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     llm_default_provider: str | None = None  # openai | anthropic | gemini
     llm_routing: str | None = None  # JSON override of task routing
     llm_timeout_seconds: float = 60.0
+    llm_switch_seconds: float = 30.0  # limit for one try while another model can still take over
+    llm_total_seconds: float = 100.0  # for one answer, all tries together; Vercel's proxy gives up after 120
     llm_max_retries: int = 2
     enable_mock_llm: bool = False  # opt-in, and only honoured in development/test
 

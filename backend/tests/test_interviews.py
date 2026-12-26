@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from app.llm.base import LLMServerError
-from app.llm.registry import DEFAULT_MODELS
+from app.core.config import get_settings
+from app.llm.base import LLMServerError, LLMTimeout
+from app.llm.mock_provider import MockProvider
+from app.llm.registry import DEFAULT_MODELS, GEMINI_BACKUPS, set_provider
 from app.services import interview_service
 
 QUESTIONS = {"questions": [
@@ -97,6 +99,41 @@ def test_other_people_cannot_see_an_interview(client, mock_llm, learner):
     learner.post("/api/v1/auth/logout")
     client.register(email="other@example.com")
     assert client.get(f"/api/v1/interviews/{iv['id']}").status_code == 404
+
+
+def test_another_gemini_model_takes_over(client, monkeypatch, learner):
+    """The first model hangs, the second is overloaded, the third answers. No model is tried twice."""
+    monkeypatch.setattr(get_settings(), "google_api_key", "test-key")
+    p, tried = MockProvider(), []
+    answer = p.generate
+
+    def generate(request, model, timeout):
+        tried.append((model, timeout))
+        if len(tried) < 3:
+            raise [LLMTimeout, LLMServerError][len(tried) - 1]("busy", provider="gemini")
+        return answer(request, model, timeout)
+
+    p.name, p.is_mock, p.generate = "gemini", False, generate
+    p.queue.append(QUESTIONS)
+    set_provider("gemini", p)
+    learner.patch("/api/v1/profile", json={"country": "Pakistan"})
+    r = learner.post("/api/v1/interviews", json={"language": "en"})
+    assert r.status_code == 201, r.text
+    assert [m for m, _ in tried] == [DEFAULT_MODELS["gemini"]["standard"], *GEMINI_BACKUPS]
+    assert r.json()["generated_by"] == f"gemini:{GEMINI_BACKUPS[-1]}"
+    assert all(t <= get_settings().llm_switch_seconds for _, t in tried[:2])
+
+
+def test_answers_have_a_total_time_limit(client, monkeypatch, learner):
+    """Vercel's proxy gives up after 120 seconds, so no new try starts once the time is used up."""
+    monkeypatch.setattr(get_settings(), "google_api_key", "test-key")
+    monkeypatch.setattr(get_settings(), "llm_total_seconds", 5)
+    p = MockProvider()
+    p.name, p.is_mock = "gemini", False
+    set_provider("gemini", p)
+    learner.patch("/api/v1/profile", json={"country": "Pakistan"})
+    assert learner.post("/api/v1/interviews", json={"language": "en"}).status_code == 503
+    assert p.calls == []
 
 
 def test_gemini_adapter_request_and_errors():

@@ -138,7 +138,10 @@ AI feedback, AI practice tests and practice interviews need one provider key on 
    frontend project or in the repository.
 3. `/api/health/ready` then shows `"gemini": "configured"`. That only means a key is present; an admin can check that
    it works under **Admin → Providers → Test**.
-4. On the paid plan, set a monthly spend cap in AI Studio. Each learner can start 5 practice interviews a day.
+4. Google's models are often overloaded one at a time. After 30 seconds without an answer (`LLM_SWITCH_SECONDS`) the
+   next Gemini model takes over; the order is in `app/llm/registry.py`. One answer never takes longer than
+   `LLM_TOTAL_SECONDS` (100), because Vercel's proxy gives up after 120.
+5. On the paid plan, set a monthly spend cap in AI Studio. Each learner can start 5 practice interviews a day.
 
 ## Checklist before going public
 
