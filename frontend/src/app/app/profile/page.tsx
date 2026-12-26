@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUp, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { CountrySelect, EducationSelect } from "@/components/profile-selects";
 import {
   Badge, Button, Card, CardTitle, Dialog, ErrorState, Field, InlineError, Input, Loading, Notice, PageHeader, Progress, Select,
   SourceLabel, Textarea,
@@ -55,7 +56,7 @@ function ProfileForm() {
   });
   if (q.isLoading) return <Loading />;
   if (q.error) return <ErrorState error={q.error} />;
-  const text = (k: keyof Profile) => ({ value: (f[k] as string) ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value }) });
+  const text = (k: keyof Profile) => ({ value: (f[k] as string) ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value }) });
   return (
     <Card>
       <CardTitle>{t("profile.details")}</CardTitle>
@@ -68,8 +69,8 @@ function ProfileForm() {
           )}
         </Field>
         <Field label={t("profile.headline")} optional>{(id) => <Input id={id} {...text("headline")} />}</Field>
-        <Field label={t("onboarding.country")}>{(id) => <Input id={id} required {...text("country")} />}</Field>
-        <Field label={t("onboarding.education")}>{(id) => <Input id={id} required {...text("education_level")} />}</Field>
+        <Field label={t("onboarding.country")}>{(id) => <CountrySelect id={id} required {...text("country")} />}</Field>
+        <Field label={t("onboarding.education")}>{(id) => <EducationSelect id={id} required {...text("education_level")} />}</Field>
         <Field label={t("onboarding.occupation")}>{(id) => <Input id={id} required {...text("current_occupation")} />}</Field>
         <div className="sm:col-span-2">
           <Field label={t("onboarding.objective")}>{(id) => <Textarea id={id} required {...text("career_objective")} />}</Field>
