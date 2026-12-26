@@ -13,7 +13,8 @@ import type { ChallengePage, StartedAttempt } from "@/lib/types";
 const WRITTEN = ["short_answer", "scenario", "explanation", "dataset_analysis", "project"];
 const CODE = ["code", "sql", "debugging"];
 
-type Answer = { answer_text: string; code: string; selected_option: string };
+type Answer = { answer_text: string; code: string; selected_option: string; answers: Record<string, string> };
+const NO_ANSWER: Answer = { answer_text: "", code: "", selected_option: "", answers: {} };
 
 // The clock keeps running through a reload, so what was typed must survive one too.
 const draftKey = (attemptId: string) => `pp_draft_${attemptId}`;
@@ -45,14 +46,14 @@ function Workspace({ id }: { id: string }) {
   const [attempt, setAttempt] = useState<string | null>(null);
   const [endsAt, setEndsAt] = useState(0);
   const [timeUp, setTimeUp] = useState(false);
-  const [answer, setAnswerState] = useState<Answer>({ answer_text: "", code: "", selected_option: "" });
+  const [answer, setAnswerState] = useState<Answer>(NO_ANSWER);
   const setAnswer = (a: Answer) => { setAnswerState(a); if (attempt) saveDraft(attempt, a); };
   const [hints, setHints] = useState<string[]>([]);
   const start = useMutation({
     mutationFn: () => post<StartedAttempt>(`/challenges/${id}/attempts`),
     onSuccess: (r) => {
       qc.setQueryData(["challenge", id], r.challenge);
-      setAnswerState(readDraft(r.attempt_id) ?? { answer_text: "", code: r.challenge.starter_code ?? "", selected_option: "" });
+      setAnswerState(readDraft(r.attempt_id) ?? { ...NO_ANSWER, code: r.challenge.starter_code ?? "" });
       setHints(r.hints);
       setEndsAt(Date.now() + r.seconds_left * 1000);
       setAttempt(r.attempt_id);
@@ -64,7 +65,8 @@ function Workspace({ id }: { id: string }) {
   const submit = useMutation({
     mutationFn: () =>
       post(`/attempts/${attempt}/submit`, {
-        answer_text: answer.answer_text || null, code: answer.code || null, selected_option: answer.selected_option || null, answer_language: locale,
+        answer_text: answer.answer_text || null, code: answer.code || null, selected_option: answer.selected_option || null,
+        answers: q.data?.challenge_type === "quiz" ? answer.answers : null, answer_language: locale,
       }),
     onSuccess: () => {
       if (attempt) saveDraft(attempt, null);
@@ -78,10 +80,13 @@ function Workspace({ id }: { id: string }) {
   const c = q.data!;
   const isCode = CODE.includes(c.challenge_type);
   const isWritten = WRITTEN.includes(c.challenge_type);
-  const canSubmit = c.challenge_type === "mcq" ? !!answer.selected_option : isCode ? !!answer.code.trim() : !!answer.answer_text.trim();
+  const isQuiz = c.challenge_type === "quiz";
+  // When time runs out, a quiz is sent with the questions answered so far.
+  const canSubmit = isQuiz ? c.options[timeUp ? "some" : "every"]((x) => answer.answers[x.id]) : c.challenge_type === "mcq" ? !!answer.selected_option : isCode ? !!answer.code.trim() : !!answer.answer_text.trim();
   const onTimeUp = () => {
     setTimeUp(true);
-    if (canSubmit && !submit.isPending && !submit.isSuccess) submit.mutate();
+    const hasAnswer = canSubmit || (isQuiz && Object.keys(answer.answers).length > 0);
+    if (hasAnswer && !submit.isPending && !submit.isSuccess) submit.mutate();
   };
   const tooLate = submit.error instanceof ApiError && submit.error.code === "time_up";
   const closed = tooLate || (timeUp && !canSubmit && !submit.isPending && !submit.isSuccess);
@@ -97,7 +102,7 @@ function Workspace({ id }: { id: string }) {
         {c.time_estimate_minutes && <span className="text-xs text-muted">{t("assess.timeEstimate", { n: c.time_estimate_minutes })}</span>}
       </div>
       <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-2">
+        <Card className="min-w-0 lg:col-span-2">
           <CardTitle>{t("assess.instructions")}</CardTitle>
           {c.learning_objective && <p className="mb-2 text-sm text-muted">{c.learning_objective}</p>}
           {c.instructions && <Prose text={c.instructions} />}
@@ -116,7 +121,7 @@ function Workspace({ id }: { id: string }) {
           <ul className="space-y-1 text-sm">{c.rubric.map((r) => <li key={r.criterion}><b>{r.criterion}</b> ({Math.round(r.weight * 100)}%) — <span className="text-muted">{r.description}</span></li>)}</ul>
         </Card>
 
-        <Card className="lg:col-span-3">
+        <Card className="min-w-0 lg:col-span-3">
           {!attempt ? (
             <div className="flex flex-col items-start gap-3">
               {c.retry_at ? (
@@ -155,6 +160,20 @@ function Workspace({ id }: { id: string }) {
                   </div>
                 </fieldset>
               )}
+              {isQuiz && c.options.map((x, i) => (
+                <fieldset key={x.id} className="min-w-0 border-b border-border pb-5">
+                  <legend className="mb-2 text-sm font-medium">{i + 1}. {x.text}</legend>
+                  {x.code && <div className="mb-3"><CodeBlock>{x.code}</CodeBlock></div>}
+                  <div className="space-y-2">
+                    {x.options?.map((o) => (
+                      <label key={o.id} className={cx("flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm", answer.answers[x.id] === o.id ? "border-brand bg-brand-soft" : "border-border hover:border-brand")}>
+                        <input type="radio" name={x.id} value={o.id} checked={answer.answers[x.id] === o.id} onChange={() => setAnswer({ ...answer, answers: { ...answer.answers, [x.id]: o.id } })} className="mt-0.5" />
+                        <span className="min-w-0 break-words">{o.text}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
               {isCode && (
                 <label className="block">
                   <span className="mb-1 block text-sm font-medium">{t("assess.starter")} ({c.language ?? c.challenge_type})</span>

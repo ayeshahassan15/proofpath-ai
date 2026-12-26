@@ -83,7 +83,7 @@ const fr: DeepPartial<Dict> = {
     nextDifficulty: "Difficulté recommandée : {n}", aiGenerated: "Généré par IA", curated: "Sélectionné",
     submitting: "Notation en cours…", sandboxNote: "Le code s'exécute dans un bac à sable isolé, jamais sur le serveur principal.",
     langNote: "Vous pouvez répondre dans n'importe quelle langue. La grammaire n'affecte pas votre score.",
-    type_mcq: "QCM", type_short_answer: "Réponse courte", type_code: "Programmation", type_sql: "SQL", type_debugging: "Débogage",
+    type_quiz: "Quiz", type_mcq: "QCM", type_short_answer: "Réponse courte", type_code: "Programmation", type_sql: "SQL", type_debugging: "Débogage",
     timeLimit: "Vous avez {n} minutes. La question s'affiche quand vous démarrez, et le temps continue de s'écouler même si vous fermez cette page.",
     waitRule: "Après un essai, il faut attendre avant de reprendre la même question : 1 heure après le premier essai, 24 heures après chaque essai suivant.",
     continueTest: "Continuer",

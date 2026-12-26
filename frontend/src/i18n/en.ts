@@ -92,7 +92,7 @@ const en = {
     nextDifficulty: "Recommended next difficulty: {n}", aiGenerated: "AI-generated", curated: "Curated",
     submitting: "Grading your answer…", sandboxNote: "Code runs in an isolated sandbox, never on the main server.",
     langNote: "You can answer in any language. Grammar does not affect your score.",
-    type_mcq: "Multiple choice", type_short_answer: "Short answer", type_code: "Coding", type_sql: "SQL",
+    type_quiz: "Quiz", type_mcq: "Multiple choice", type_short_answer: "Short answer", type_code: "Coding", type_sql: "SQL",
     type_debugging: "Debugging", type_dataset_analysis: "Dataset analysis", type_scenario: "Scenario",
     timeLimit: "You get {n} minutes. The question appears when you press Start, and the clock keeps running even if you close this page.",
     waitRule: "After a try, you need to wait before taking the same question again: 1 hour after your first try, 24 hours after every later one.",

@@ -65,7 +65,7 @@ export default function ResultPage() {
               <ul className="space-y-1 text-sm">
                 {r.test_results.map((tr, i) => (
                   <li key={i} className="flex items-start gap-2">
-                    {tr.status === "passed" ? <CheckCircle2 className="mt-0.5 size-4 text-ok" aria-label={t("assess.passed")} /> : <XCircle className="mt-0.5 size-4 text-bad" aria-label={t("assess.notPassed")} />}
+                    {tr.passed ? <CheckCircle2 className="mt-0.5 size-4 text-ok" aria-label={t("assess.passed")} /> : <XCircle className="mt-0.5 size-4 text-bad" aria-label={t("assess.notPassed")} />}
                     <span>{tr.name}{tr.message && <span className="block text-xs text-muted" dir="ltr">{tr.message}</span>}</span>
                   </li>
                 ))}

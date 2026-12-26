@@ -312,3 +312,24 @@ def test_shared_demo_account_has_no_wait(client, db):
     ch = find(client, MCQ)
     answer(client, start(client, ch).json(), "a")
     assert start(client, ch).status_code == 201
+
+
+def test_quiz_sent_when_time_runs_out_keeps_the_answers_given(client, db):
+    import uuid
+
+    setup_user(client)
+    quizzes = client.get("/api/v1/challenges", params={"type": "quiz"}).json()["items"]
+    ch = db.get(Challenge, uuid.UUID(quizzes[0]["id"]))
+    right, minutes = ch.hidden["answers"], client.get(f"/api/v1/challenges/{ch.id}").json()["time_limit_minutes"]
+    db.commit()
+    att = start(client, quizzes[0]).json()
+    shown = att["challenge"]["options"]
+    first = {shown[0]["id"]: right[shown[0]["id"]]}
+    url = f"/api/v1/attempts/{att['attempt_id']}/submit"
+    assert client.post(url, json={"answers": first}).status_code == 422  # still time left: answer everything
+    let_time_pass(db, minutes=minutes, seconds=-1)  # the page may send a second early
+    res = client.post(url, json={"answers": first}).json()
+    assert res["score"] == round(1 / len(right), 4) and res["passed"] is False
+    # numbered in the order this learner saw
+    assert [t["name"] for t in res["test_results"]] == [f"{i}. {q['topic']}" for i, q in enumerate(shown, 1)]
+    assert [t["passed"] for t in res["test_results"]] == [True] + [False] * (len(right) - 1)

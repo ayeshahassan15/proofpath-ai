@@ -120,12 +120,15 @@ export type ChallengeSummary = {
   best_score: number | null;
 };
 
+export type QuizQuestion = { id: string; text: string; topic?: string; code?: string | null; options?: { id: string; text: string }[] };
+
 export type Challenge = ChallengeSummary & {
   learning_objective: string | null;
   instructions: string;
   starter_code: string | null;
   language: string | null;
-  options: { id: string; text: string }[];
+  /** Answer options; for a quiz these are its questions. */
+  options: QuizQuestion[];
   files: { name: string; content?: string }[];
   deliverables: string[];
   hint_count: number;
@@ -155,7 +158,7 @@ export type AttemptResult = {
   passed: boolean | null;
   outcome: string | null;
   criteria: { criterion: string; score: number; weight: number; method?: string; notes?: string }[];
-  test_results: { name: string; status: string; message?: string | null }[];
+  test_results: { name: string; passed: boolean; message?: string | null; hidden?: boolean }[];
   execution: Record<string, unknown> | null;
   confidence: number | null;
   evaluator: string | null;

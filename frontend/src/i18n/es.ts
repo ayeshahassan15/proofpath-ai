@@ -84,7 +84,7 @@ const es: DeepPartial<Dict> = {
     nextDifficulty: "Dificultad recomendada: {n}", aiGenerated: "Generado por IA", curated: "Seleccionado",
     submitting: "Calificando tu respuesta…", sandboxNote: "El código se ejecuta en un entorno aislado, nunca en el servidor principal.",
     langNote: "Puedes responder en cualquier idioma. La gramática no afecta a tu puntuación.",
-    type_mcq: "Opción múltiple", type_short_answer: "Respuesta corta", type_code: "Programación", type_sql: "SQL",
+    type_quiz: "Cuestionario", type_mcq: "Opción múltiple", type_short_answer: "Respuesta corta", type_code: "Programación", type_sql: "SQL",
     type_debugging: "Depuración", type_dataset_analysis: "Análisis de datos", type_scenario: "Escenario",
     timeLimit: "Tienes {n} minutos. La pregunta aparece al pulsar Empezar y el reloj sigue corriendo aunque cierres esta página.",
     waitRule: "Después de un intento debes esperar antes de repetir la misma pregunta: 1 hora tras el primer intento y 24 horas tras cada intento posterior.",

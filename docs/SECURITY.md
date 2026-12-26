@@ -46,6 +46,15 @@ It is not a certification or a compliance statement; no GDPR or other legal comp
   microVM is destroyed afterwards. Uploads go to a private Vercel Blob store (no public URLs). The cron endpoint
   `/api/internal/jobs/run` returns 404 unless `CRON_SECRET` is set and 401 without the matching bearer token.
 
+**Skill test integrity**
+- Each attempt has a time limit (1.5 × the estimate, at least 3 minutes) that the server enforces; answers more than
+  30 seconds late are refused. The question is not sent to the browser before the clock starts.
+- Options, quiz questions and quiz options are in a different order for every attempt.
+- The same question can be retaken 1 hour after the first try and 24 hours after each later one. Attempts that ran
+  out of time count as tries. The shared demo account has no wait.
+- The full answer is only shown after a pass. The number of tries is part of the passport data.
+- Not covered: tests are not supervised, so outside help cannot be detected.
+
 **HTTP**
 - Security headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy:
   strict-origin-when-cross-origin`, `Permissions-Policy` (camera and geolocation off, microphone same-origin for voice

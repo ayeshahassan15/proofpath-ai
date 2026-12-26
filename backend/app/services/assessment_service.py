@@ -55,7 +55,9 @@ def challenge_from_spec(db: Session, spec_dict: dict, *, template: ChallengeTemp
         skill_id=skill.id, created_for_user_id=user_id, title=spec.title, description=spec.description,
         learning_objective=spec.learning_objective, challenge_type=spec.challenge_type, difficulty=spec.difficulty,
         instructions=spec.instructions, starter_code=spec.starter_code, language=spec.language,
-        options=[o.model_dump() for o in spec.options], files=[f.model_dump() for f in spec.files],
+        # A quiz stores its questions here; they contain no answers (those are in `hidden`).
+        options=[o.model_dump() for o in (spec.questions if spec.challenge_type == "quiz" else spec.options)],
+        files=[f.model_dump() for f in spec.files],
         deliverables=spec.deliverables, time_estimate_minutes=spec.time_estimate_minutes, hints=spec.hints,
         reference_concepts=spec.reference_concepts, visible_tests=[v.model_dump() for v in spec.visible_tests],
         hidden=hidden, generated_by=generated_by, validation=validation or {"validated": True},
@@ -399,6 +401,16 @@ def grade_deterministic(ch: Challenge, sub: dict) -> dict:
         if "exact" in rubric:
             det["criterion_scores"][rubric["exact"]] = 1.0 if correct else 0.0
         det["mcq"] = {"correct": correct}
+    elif t == "quiz":
+        answers, right = sub.get("answers") or {}, ch.hidden.get("answers") or {}
+        for i, question in enumerate(sub.get("questions") or ch.options, 1):
+            ok = answers.get(question["id"]) == right[question["id"]]
+            det["tests"].append({"name": f"{i}. {question['topic']}", "status": "passed" if ok else "failed",
+                                 "message": "" if ok else "Not the right answer. Review this topic and try again."})
+        correct = sum(x["status"] == "passed" for x in det["tests"])
+        if "exact" in rubric:
+            det["criterion_scores"][rubric["exact"]] = round(correct / len(det["tests"]), 4)
+            det["criterion_notes"][rubric["exact"]] = f"{correct}/{len(det['tests'])} questions correct"
     elif ch.language == "python" and t in ("code", "debugging"):
         code = sub.get("code") or ""
         static = static_python_check(code, ch.hidden.get("banned_imports", []))
@@ -458,6 +470,17 @@ def submit(db: Session, user_id: uuid.UUID, attempt_id: uuid.UUID, payload: dict
     code = payload.get("code")
     if ch.challenge_type == "mcq" and not payload.get("selected_option"):
         raise ValidationFailed("Select an option")
+    answers = payload.get("answers") or {}
+    questions = _mixed_options(ch, att.id) if ch.challenge_type == "quiz" else []  # numbered as the learner saw them
+    if ch.challenge_type == "quiz":
+        # When time runs out the page sends what there is, and unanswered questions count as wrong. The page counts
+        # whole seconds, so it can be slightly early.
+        if utcnow() < _deadline(att) - timedelta(seconds=5) and any(not answers.get(question["id"]) for question in questions):
+            raise ValidationFailed("Answer every question before submitting")
+        # Kept in readable form, so results, exports and AI feedback can show what was chosen.
+        text = "\n".join(f"{i}. {question['text']}\n" + next(
+            (f"→ {o['text']}" for o in question["options"] if o["id"] == answers.get(question["id"])), "→ —")
+            for i, question in enumerate(questions, 1))
     if ch.challenge_type in ("code", "debugging", "sql") and not (code or text):
         raise ValidationFailed("Submit your code or query")
     if ch.challenge_type in ("short_answer", "explanation", "scenario", "dataset_analysis", "project") and len(text) < 10:
@@ -475,7 +498,8 @@ def submit(db: Session, user_id: uuid.UUID, attempt_id: uuid.UUID, payload: dict
                                selected_option=payload.get("selected_option"), document_id=payload.get("document_id"),
                                answer_language=payload.get("answer_language"))
     db.add(sub)
-    det = grade_deterministic(ch, {"code": code, "text": text, "selected_option": payload.get("selected_option")})
+    det = grade_deterministic(ch, {"code": code, "text": text, "selected_option": payload.get("selected_option"),
+                                   "answers": answers, "questions": questions})
     challenge_payload = {
         "title": ch.title, "instructions": ch.instructions, "skill_slug": ch.skill.slug,
         "challenge_type": ch.challenge_type, "learning_objective": ch.learning_objective, "files": ch.files,
@@ -507,6 +531,11 @@ def submit(db: Session, user_id: uuid.UUID, attempt_id: uuid.UUID, payload: dict
     expected = None
     if ch.challenge_type == "mcq":
         expected = ch.hidden.get("reference_answer") or None  # shown after submission
+    elif ch.challenge_type == "quiz":
+        # Showing the answers after a failed try would let anyone pass by simply repeating the quiz.
+        if score >= DEFAULT_CONFIG.mastery_pass_score:
+            why = ch.hidden.get("explanations", {})
+            expected = "\n".join(f"{i}. {why[question['id']]}" for i, question in enumerate(questions, 1))
     elif ch.challenge_type in ("short_answer", "explanation", "scenario", "dataset_analysis"):
         expected = "Key points a complete answer covers:\n- " + "\n- ".join(ch.hidden.get("key_points", []))
     db.add(AssessmentFeedback(
@@ -554,7 +583,8 @@ def result_view(db: Session, att: AssessmentAttempt) -> dict:
         "attempt_id": str(att.id), "status": att.status, "challenge": learner_view(att.challenge, attempt_id=att.id),
         "try_number": try_numbers(db, att.user_id)[att.id], "other_challenge_id": str(other) if other else None,
         "score": r.score, "passed": r.passed, "outcome": r.outcome, "criteria": r.criteria,
-        "test_results": r.test_results, "execution": r.execution, "confidence": r.confidence,
+        "test_results": [{**t, "passed": t.get("status") == "passed"} for t in r.test_results or []],
+        "execution": r.execution, "confidence": r.confidence,
         "evaluator": r.evaluator, "evaluated_at": r.created_at.isoformat(),
         "hints_used": att.hints_used, "hints": att.challenge.hints,
         "feedback": {"summary": fb.summary, "strengths": fb.strengths, "mistakes": fb.mistakes,

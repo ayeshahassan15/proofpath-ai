@@ -83,7 +83,7 @@ const de: DeepPartial<Dict> = {
     nextDifficulty: "Empfohlene Schwierigkeit: {n}", aiGenerated: "KI-erzeugt", curated: "Kuratiert",
     submitting: "Deine Antwort wird bewertet…", sandboxNote: "Code läuft in einer isolierten Sandbox, nie auf dem Hauptserver.",
     langNote: "Du kannst in jeder Sprache antworten. Grammatik beeinflusst deinen Wert nicht.",
-    type_mcq: "Multiple Choice", type_short_answer: "Kurzantwort", type_code: "Programmieren", type_sql: "SQL", type_debugging: "Fehlersuche",
+    type_quiz: "Quiz", type_mcq: "Multiple Choice", type_short_answer: "Kurzantwort", type_code: "Programmieren", type_sql: "SQL", type_debugging: "Fehlersuche",
     timeLimit: "Du hast {n} Minuten. Die Frage erscheint, wenn du startest, und die Zeit läuft weiter, auch wenn du diese Seite schließt.",
     waitRule: "Nach einem Versuch musst du warten, bevor du dieselbe Frage wiederholen kannst: 1 Stunde nach dem ersten Versuch, 24 Stunden nach jedem weiteren.",
     continueTest: "Fortsetzen",
