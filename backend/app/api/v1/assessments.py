@@ -36,7 +36,8 @@ def list_challenges(track: str | None = None, skill: str | None = None, type: st
 @router.get("/challenges/{challenge_id}")
 def get_challenge(challenge_id: uuid.UUID, current: CurrentUser = Depends(get_current_user),
                   db: Session = Depends(get_db)):
-    return assessment_service.learner_view(assessment_service.get_challenge_for_user(db, current.id, challenge_id))
+    ch = assessment_service.get_challenge_for_user(db, current.id, challenge_id)
+    return assessment_service.challenge_page(db, current.id, ch)
 
 
 class GenerateRequest(BaseModel):
@@ -52,7 +53,7 @@ def generate(body: GenerateRequest, current: CurrentUser = Depends(get_current_u
     ch, info = assessment_service.generate_challenge(db, current.id, body.skill_slug, difficulty=body.difficulty,
                                                      challenge_type=body.challenge_type,
                                                      language=_language(db, current.id))
-    return {"challenge": assessment_service.learner_view(ch), **info}
+    return {"challenge": assessment_service.challenge_page(db, current.id, ch), **info}
 
 
 @router.get("/skills/{slug}/next-difficulty")
@@ -65,13 +66,14 @@ def start_attempt(challenge_id: uuid.UUID, current: CurrentUser = Depends(get_cu
                   db: Session = Depends(get_db)):
     att = assessment_service.start_attempt(db, current.id, challenge_id)
     db.commit()
-    return {"attempt_id": str(att.id), "status": att.status, "started_at": att.started_at.isoformat()}
+    return assessment_service.attempt_started_view(db, att)
 
 
 class SubmitRequest(BaseModel):
     answer_text: str | None = Field(default=None, max_length=20_000)
     code: str | None = Field(default=None, max_length=50_000)
     selected_option: str | None = Field(default=None, max_length=20)
+    answers: dict[str, str] | None = Field(default=None, max_length=50)  # quiz: question id -> option id
     document_id: uuid.UUID | None = None
     answer_language: str | None = Field(default=None, max_length=8)
 
@@ -87,14 +89,9 @@ def submit(attempt_id: uuid.UUID, body: SubmitRequest, current: CurrentUser = De
 
 @router.post("/attempts/{attempt_id}/hint")
 def use_hint(attempt_id: uuid.UUID, current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
-    att = db.get(AssessmentAttempt, attempt_id)
-    if att is None or att.user_id != current.id:
-        raise NotFoundError("Attempt not found")
-    hints = att.challenge.hints
-    if att.hints_used < len(hints):
-        att.hints_used += 1
-        db.commit()
-    return {"hints": hints[: att.hints_used], "remaining": len(hints) - att.hints_used}
+    out = assessment_service.use_hint(db, current.id, attempt_id)
+    db.commit()
+    return out
 
 
 @router.get("/attempts/{attempt_id}")

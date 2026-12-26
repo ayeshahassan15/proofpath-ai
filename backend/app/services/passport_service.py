@@ -37,10 +37,12 @@ from app.models import (
     UserSkill,
 )
 from app.services import gap_service
+from app.services.assessment_service import try_numbers
 from app.services.audit import audit
 
 STATUS_ORDER = ["independently_reviewed", "demonstrated", "partially_demonstrated", "evidence_submitted",
                 "self_reported"]
+PROVEN_STATUSES = ("independently_reviewed", "demonstrated")
 STATUS_LABEL = {
     "independently_reviewed": "Independently reviewed", "demonstrated": "Demonstrated in assessment",
     "partially_demonstrated": "Partially demonstrated", "evidence_submitted": "Evidence submitted",
@@ -158,8 +160,10 @@ def build_view(db: Session, passport: CareerPassport, *, audience: str) -> dict:
              .join(AssessmentResult, AssessmentResult.attempt_id == AssessmentAttempt.id)
              .join(Challenge, Challenge.id == AssessmentAttempt.challenge_id)
              .where(AssessmentAttempt.user_id == user.id).order_by(AssessmentAttempt.created_at.desc()).limit(20))
+        tries = try_numbers(db, user.id)
         out["assessments"] = [{"title": c.title, "type": c.challenge_type, "difficulty": c.difficulty,
                                "score": r.score, "passed": r.passed, "evaluator": r.evaluator,
+                               "try_number": tries[a.id],
                                "date": a.created_at.date().isoformat()}
                               for a, r, c in db.execute(q).all()
                               if audience == "owner" or str(c.skill_id) not in hidden]
@@ -228,6 +232,28 @@ def view_public(db: Session, slug: str) -> dict:
     if p is None or p.visibility != "public":
         raise NotFoundError("Passport not found")
     return build_view(db, p, audience="public")
+
+
+def preview_public(db: Session, slug: str) -> dict:
+    """The few facts used for link previews (LinkedIn, WhatsApp) of a public passport.
+
+    Only what the public page already shows: hidden skills and a switched-off skills section stay out. Social apps
+    keep their own copy of a preview, so e-mail, country, scores and the summary are never included.
+    """
+    p = db.scalar(select(CareerPassport).where(CareerPassport.public_slug == slug))
+    if p is None or p.visibility != "public":
+        raise NotFoundError("Passport not found")
+    user = db.get(User, p.user_id)
+    profile = db.scalar(select(UserProfile).where(UserProfile.user_id == user.id))
+    track = db.get(CareerTrack, profile.target_track_id) if profile and profile.target_track_id else None
+    skills: list[str] = []
+    if p.sections.get("skills"):
+        rows = db.execute(select(Skill.id, Skill.name).join(UserSkill, UserSkill.skill_id == Skill.id)
+                          .where(UserSkill.user_id == user.id, UserSkill.status.in_(PROVEN_STATUSES))
+                          .order_by(Skill.name)).all()
+        skills = [name for skill_id, name in rows if str(skill_id) not in set(p.hidden_skill_ids)]
+    return {"name": user.name, "headline": p.headline or (profile.headline if profile else None),
+            "target_role": track.name if track else None, "is_demo": user.is_demo, "proven_skills": skills}
 
 
 def link_dict(link: ShareLink) -> dict:

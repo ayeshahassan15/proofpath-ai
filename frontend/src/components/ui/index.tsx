@@ -146,7 +146,8 @@ export function Loading({ label }: { label?: string }) {
   return (
     <div role="status" className="flex items-center gap-2 py-10 justify-center text-muted">
       <Loader2 className="size-5 animate-spin" aria-hidden />
-      <span>{label ?? t("app.loading")}</span>
+      {/* A page that streams in can hydrate after the saved language was applied; the texts then differ. */}
+      <span suppressHydrationWarning>{label ?? t("app.loading")}</span>
     </div>
   );
 }

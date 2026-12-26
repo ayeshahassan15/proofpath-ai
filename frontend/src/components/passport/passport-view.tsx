@@ -23,7 +23,7 @@ export type PassportData = {
     demonstrated_level: number | null; last_verified_at: string | null; hidden: boolean;
     evidence: { source_type: string; title: string; strength: string; score: number | null; url?: string | null; evaluator?: string | null; is_mock?: boolean; date: string }[];
   }[];
-  assessments?: { title: string; type: string; difficulty: number; score: number | null; passed: boolean | null; evaluator: string | null; date: string }[];
+  assessments?: { title: string; type: string; difficulty: number; score: number | null; passed: boolean | null; evaluator: string | null; date: string; try_number?: number }[];
   projects?: { title: string; problem: string; status: string; skills: string[]; repo_url: string | null; accepted: number; milestones: number }[];
   github?: { full_name: string; url: string; languages: string[]; evidence_strength: string | null; private: boolean }[];
 };
@@ -102,7 +102,7 @@ export function PassportView({ p }: { p: PassportData }) {
           <ul className="divide-y divide-border text-sm">
             {p.assessments.map((a, i) => (
               <li key={i} className="flex flex-wrap justify-between gap-2 py-2">
-                <span>{a.title} <span className="text-xs text-muted">· {t(`assess.type_${a.type}` as never)} · L{a.difficulty} · {a.evaluator}</span></span>
+                <span>{a.title} <span className="text-xs text-muted">· {t(`assess.type_${a.type}` as never)} · L{a.difficulty} · {a.evaluator}{a.try_number != null && ` · ${t("passport.tryNumber", { n: a.try_number })}`}</span></span>
                 <span>{a.score != null ? formatPercent(a.score) : "—"} <span className="text-xs text-muted">{a.date}</span></span>
               </li>
             ))}

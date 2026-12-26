@@ -23,6 +23,9 @@ It is not a certification or a compliance statement; no GDPR or other legal comp
 - Users can export all their data as JSON and delete their account (files and personal records are removed).
 - Career passports are private by default. Share links are random, revocable and stored hashed; the public view hides
   e-mail and private repositories.
+- Link previews (LinkedIn, WhatsApp) of a public passport contain only the name, headline, target role and proven
+  skills that are not hidden. Share links and passports that are not public get a preview without personal details.
+  Social apps keep their own copy of a preview, so an old post can still show it after a passport is made private.
 
 **Untrusted content and AI**
 - Resume text, repository content, retrieved documents and learner answers are treated as untrusted data and kept in
@@ -45,6 +48,15 @@ It is not a certification or a compliance statement; no GDPR or other legal comp
   network policy `deny-all` (no outbound traffic or DNS), a session time limit and a per-command kill timer; the
   microVM is destroyed afterwards. Uploads go to a private Vercel Blob store (no public URLs). The cron endpoint
   `/api/internal/jobs/run` returns 404 unless `CRON_SECRET` is set and 401 without the matching bearer token.
+
+**Skill test integrity**
+- Each attempt has a time limit (1.5 × the estimate, at least 3 minutes) that the server enforces; answers more than
+  30 seconds late are refused. The question is not sent to the browser before the clock starts.
+- Options, quiz questions and quiz options are in a different order for every attempt.
+- The same question can be retaken 1 hour after the first try and 24 hours after each later one. Attempts that ran
+  out of time count as tries. The shared demo account has no wait.
+- The full answer is only shown after a pass. The number of tries is part of the passport data.
+- Not covered: tests are not supervised, so outside help cannot be detected.
 
 **HTTP**
 - Security headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy:
