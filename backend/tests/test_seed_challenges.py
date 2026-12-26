@@ -10,6 +10,7 @@ from app.seed.challenges import TEMPLATES
 from app.seed.skill_quizzes import QUIZZES
 from app.seed.skill_tasks import TASKS
 from app.seed.taxonomy import SKILLS
+from tests.test_assessments import let_time_pass
 
 ALL = [*TEMPLATES, *TASKS, *QUIZZES]
 
@@ -308,9 +309,10 @@ def test_quiz_is_graded_and_answers_are_shown_only_after_passing(client, db):
     res = client.post(f"/api/v1/attempts/{attempt}/submit", json={"answers": {**right, "q1": wrong["q1"],
                                                                               "q2": wrong["q2"]}}).json()
     assert res["score"] == pytest.approx(4 / 6, abs=0.001) and not res["passed"]
-    assert [t["passed"] for t in res["test_results"]] == [False, False, True, True, True, True]
+    assert sorted(t["passed"] for t in res["test_results"]) == [False, False, True, True, True, True]
     assert not any(text in str(res) for text in why.values()) and res["feedback"]["expected_outcome"] is None
 
+    let_time_pass(db, hours=1)
     res = client.post(f"/api/v1/attempts/{start(client, quiz)}/submit",
                       json={"answers": {**right, "q1": wrong["q1"]}}).json()
     assert res["passed"] and res["evaluator"] == "deterministic" and why["q1"] in res["feedback"]["expected_outcome"]

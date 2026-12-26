@@ -37,6 +37,7 @@ from app.models import (
     UserSkill,
 )
 from app.services import gap_service
+from app.services.assessment_service import try_numbers
 from app.services.audit import audit
 
 STATUS_ORDER = ["independently_reviewed", "demonstrated", "partially_demonstrated", "evidence_submitted",
@@ -158,8 +159,10 @@ def build_view(db: Session, passport: CareerPassport, *, audience: str) -> dict:
              .join(AssessmentResult, AssessmentResult.attempt_id == AssessmentAttempt.id)
              .join(Challenge, Challenge.id == AssessmentAttempt.challenge_id)
              .where(AssessmentAttempt.user_id == user.id).order_by(AssessmentAttempt.created_at.desc()).limit(20))
+        tries = try_numbers(db, user.id)
         out["assessments"] = [{"title": c.title, "type": c.challenge_type, "difficulty": c.difficulty,
                                "score": r.score, "passed": r.passed, "evaluator": r.evaluator,
+                               "try_number": tries[a.id],
                                "date": a.created_at.date().isoformat()}
                               for a, r, c in db.execute(q).all()
                               if audience == "owner" or str(c.skill_id) not in hidden]

@@ -139,6 +139,17 @@ export type Challenge = ChallengeSummary & {
   hidden_test_count: number;
 };
 
+/** A challenge as its page gets it: the question itself is empty until an attempt is running. */
+export type ChallengePage = Challenge & {
+  time_limit_minutes: number;
+  in_progress: boolean;
+  tries: number;
+  retry_at: string | null;
+  other_challenge_id: string | null;
+};
+
+export type StartedAttempt = { attempt_id: string; seconds_left: number; hints: string[]; challenge: ChallengePage };
+
 export type AttemptResult = {
   attempt_id: string;
   status: string;
@@ -159,6 +170,7 @@ export type AttemptResult = {
     weak_areas: string[];
     next_steps: string[];
     expected_outcome: string | null;
+    expected_withheld: boolean;
     language_quality_note: string | null;
     generated_by: string;
   } | null;
@@ -166,6 +178,8 @@ export type AttemptResult = {
   next: { difficulty: number; action: string; reason: string } | null;
   evidence_note: string | null;
   hints_used?: number;
+  try_number?: number;
+  other_challenge_id?: string | null;
   hints?: string[];
   challenge_id?: string;
 };
