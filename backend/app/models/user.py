@@ -88,7 +88,7 @@ class UserSession(UUIDPk, Timestamps, Base):
 
 
 class AuthToken(UUIDPk, Timestamps, Base):
-    """Single-use tokens for email verification and password reset (stored hashed)."""
+    """Single-use email verification codes and password reset tokens (stored hashed)."""
 
     __tablename__ = "auth_tokens"
 
@@ -97,6 +97,7 @@ class AuthToken(UUIDPk, Timestamps, Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # wrong guesses, for short codes
 
 
 class Role(UUIDPk, Base):

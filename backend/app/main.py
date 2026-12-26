@@ -99,6 +99,7 @@ def create_app() -> FastAPI:
                 checks["redis"] = f"error: {type(exc).__name__}"
         else:
             checks["redis"] = "not_configured"
+        checks["email"] = "configured" if settings.email_configured else "not_configured"
         from app.llm.registry import provider_status
 
         checks["llm_providers"] = provider_status()

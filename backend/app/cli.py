@@ -59,7 +59,11 @@ def main(argv: list[str]) -> int:
                 if problems:
                     print("Weak password: " + "; ".join(problems))
                     return 1
-                user = auth_service.register(db, name="Administrator", email=email, password=pw)
+                user = auth_service.register(db, name="Administrator", email=email, password=pw, verified=True)
+            elif user.email_verified_at is None:
+                from app.database.base import utcnow
+
+                user.email_verified_at = utcnow()  # whoever runs this command vouches for the address
             auth_service.grant_role(db, user, "admin")
             db.commit()
             print(f"{email} is an admin")

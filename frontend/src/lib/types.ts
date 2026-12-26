@@ -22,6 +22,8 @@ export type User = {
   email: string;
   name: string;
   email_verified: boolean;
+  /** True while the server still wants the emailed code before it lets this account in. */
+  email_verification_required: boolean;
   roles: string[];
   is_demo: boolean;
   onboarding_completed: boolean;

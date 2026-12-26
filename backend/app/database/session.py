@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -17,27 +18,37 @@ logger = get_logger(__name__)
 
 _engine: Engine | None = None
 _SessionLocal: sessionmaker[Session] | None = None
+_init_lock = threading.Lock()
 
 
 def get_engine() -> Engine:
-    global _engine, _SessionLocal
+    # Requests run in threads: without the lock, a second request during start-up could see a half-built state.
     if _engine is None:
-        settings = get_settings()
-        kwargs: dict = {"pool_pre_ping": True, "future": True}
-        if settings.database_url.startswith("sqlite"):
-            kwargs["connect_args"] = {"check_same_thread": False}
-        elif settings.on_vercel:
-            # Serverless: few connections per instance, and no server-side prepared statements so the
-            # database's transaction-mode connection pooler (e.g. Neon's "-pooler" host) works.
-            kwargs.update(pool_size=2, max_overflow=3, pool_recycle=300,
-                          connect_args={"prepare_threshold": None})
-        else:
-            kwargs.update(pool_size=10, max_overflow=10)
-        _engine = create_engine(settings.database_url, **kwargs)
-        VECTOR_STATE["dim"] = settings.embedding_dim
-        detect_vector_backend(_engine)
-        _SessionLocal = sessionmaker(bind=_engine, autoflush=False, expire_on_commit=False)
+        with _init_lock:
+            if _engine is None:
+                _init_engine()
+    assert _engine is not None
     return _engine
+
+
+def _init_engine() -> None:
+    global _engine, _SessionLocal
+    settings = get_settings()
+    kwargs: dict = {"pool_pre_ping": True, "future": True}
+    if settings.database_url.startswith("sqlite"):
+        kwargs["connect_args"] = {"check_same_thread": False}
+    elif settings.on_vercel:
+        # Serverless: few connections per instance, and no server-side prepared statements so the
+        # database's transaction-mode connection pooler (e.g. Neon's "-pooler" host) works.
+        kwargs.update(pool_size=2, max_overflow=3, pool_recycle=300,
+                      connect_args={"prepare_threshold": None})
+    else:
+        kwargs.update(pool_size=10, max_overflow=10)
+    engine = create_engine(settings.database_url, **kwargs)
+    VECTOR_STATE["dim"] = settings.embedding_dim
+    detect_vector_backend(engine)
+    _SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    _engine = engine  # last: other threads treat a non-None engine as "ready"
 
 
 def reset_engine() -> None:

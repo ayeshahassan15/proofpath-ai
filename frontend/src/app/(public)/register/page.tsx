@@ -8,6 +8,7 @@ import { AuthCard } from "@/components/layout/public-shell";
 import { Button, Field, InlineError, Input } from "@/components/ui";
 import { post } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import type { User } from "@/lib/types";
 
 export default function RegisterPage() {
   const { t, locale } = useI18n();
@@ -15,10 +16,10 @@ export default function RegisterPage() {
   const qc = useQueryClient();
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const register = useMutation({
-    mutationFn: () => post("/auth/register", { ...form, language: locale }),
-    onSuccess: async () => {
+    mutationFn: () => post<{ user: User }>("/auth/register", { ...form, language: locale }),
+    onSuccess: async ({ user }) => {
       await qc.invalidateQueries({ queryKey: ["session"] });
-      router.push("/app/onboarding");
+      router.push(user.email_verification_required ? "/verify-email" : "/app/onboarding");
     },
   });
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));

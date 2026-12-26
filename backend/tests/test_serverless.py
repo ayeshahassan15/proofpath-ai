@@ -145,3 +145,12 @@ def test_deploy_config_is_consistent():
     cfg = json.loads((ROOT / "vercel.json").read_text())
     assert cfg["functions"]["app/main.py"]["maxDuration"] <= 300  # Hobby maximum
     assert all(c["path"] == "/api/internal/jobs/run" and c["schedule"].startswith("0 ") for c in cfg["crons"])
+
+
+def test_preview_builds_leave_the_database_alone(monkeypatch):
+    import vercel_build
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://live")
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.setattr(vercel_build.subprocess, "run", lambda *a, **k: pytest.fail("touched the database"))
+    assert vercel_build.main() == 0

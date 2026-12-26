@@ -42,10 +42,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const logout = useLogout();
   const [open, setOpen] = useState(false);
 
+  const mustVerify = !!user?.email_verification_required;
+
   const unread = useQuery({
     queryKey: ["notifications", "count"],
     queryFn: () => get<{ unread: number }>("/notifications", { limit: 1 }),
-    enabled: authenticated,
+    enabled: authenticated && !mustVerify,
     refetchInterval: 60_000,
   });
 
@@ -53,15 +55,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (isLoading) return;
     if (!authenticated || isError) {
       router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    } else if (mustVerify) {
+      router.replace("/verify-email");
     } else if (user && !user.onboarding_completed && pathname !== "/app/onboarding") {
       router.replace("/app/onboarding");
     }
-  }, [isLoading, authenticated, isError, user, pathname, router]);
+  }, [isLoading, authenticated, isError, mustVerify, user, pathname, router]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setOpen(false), [pathname]);
 
-  if (isLoading || !user) return <Loading />;
+  if (isLoading || !user || mustVerify) return <Loading />;
 
   const items = NAV.filter((n) => !n.role || hasRole(user, n.role) || hasRole(user, "admin"));
   const isActive = (href: string) => (href === "/app" ? pathname === "/app" : pathname.startsWith(href));

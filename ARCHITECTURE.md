@@ -114,8 +114,14 @@ Errors use `{ "error": { "code": "...", "message": "...", "details": {...} } }` 
   user agent. Logout and "log out everywhere" revoke rows.
 * Cookie `pp_session` (`httpOnly`, `Secure` in production, `SameSite=Lax`) plus a double-submit CSRF token
   (`pp_csrf` cookie echoed in `X-CSRF-Token`) for every state-changing request.
-* Email verification and password reset use single-use, hashed, expiring tokens. When SMTP is not configured,
-  the email body is written to the server log in development only, and the UI says email is not configured.
+* Email verification uses a 6-digit one-time code sent at sign-up (`services/email_verification.py`). The code is stored
+  hashed, works for 10 minutes and 5 tries, and at most 5 codes are sent per hour; these limits live in the database.
+  Until it is entered, `get_current_user()` answers every app endpoint with 403 `email_not_verified`; only the account
+  endpoints that use `get_session_user()` work. Sign-up also rejects domains that cannot receive mail (DNS check).
+  All of this is active only when SMTP is configured; without it, accounts work unverified. Known temporary-inbox
+  services are always refused at sign-up (`disposable-email-domains` package).
+* Password reset uses a single-use, hashed, expiring link. Opening it also counts as verifying the address. Without
+  SMTP the reset email is written to the server log in development only.
 * Roles: `learner`, `reviewer`, `admin` via `roles`/`user_roles`. `require_role()` dependency guards admin routes.
 * Rate limiting on auth endpoints and AI endpoints (Redis when available, in-process fallback for dev).
 

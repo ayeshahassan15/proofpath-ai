@@ -116,7 +116,7 @@ docker compose exec backend python -m app.cli seed
 ## Tests and checks
 
 ```bash
-cd backend && pytest -q && ruff check app tests            # 59 tests
+cd backend && pytest -q && ruff check app tests            # 103 tests
 cd sandbox && python -m pytest -q
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build   # 27 unit tests
 cd frontend && npm run test:e2e   # 12-step learner journey + axe accessibility checks (stack must be running)

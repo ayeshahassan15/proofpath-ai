@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import smtplib
+import ssl
 from email.message import EmailMessage
 
 from app.core.config import get_settings
@@ -26,8 +27,14 @@ def send_email(to: str, subject: str, body: str) -> bool:
     msg["Subject"] = subject
     msg.set_content(body)
     try:
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as smtp:  # type: ignore[arg-type]
-            smtp.starttls()
+        tls = ssl.create_default_context()  # verify the server before sending the login
+        if settings.smtp_port == 465:
+            server = smtplib.SMTP_SSL(settings.smtp_host, 465, timeout=15, context=tls)  # type: ignore[arg-type]
+        else:
+            server = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15)  # type: ignore[arg-type]
+        with server as smtp:
+            if settings.smtp_port != 465:
+                smtp.starttls(context=tls)
             if settings.smtp_username and settings.smtp_password:
                 smtp.login(settings.smtp_username, settings.smtp_password)
             smtp.send_message(msg)
