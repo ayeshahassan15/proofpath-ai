@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from sqlalchemy import select
 
 from app.models import AgentWorkflow, LLMUsageLog, ProfileItem, UserSkill
@@ -8,12 +9,7 @@ RESUME = (Path(__file__).parent.parent / "evaluation/data/resumes/sample_data_an
 
 
 def onboard(client, track="data-analyst"):
-    r = client.post("/api/v1/onboarding", json={
-        "preferred_language": "en", "experience_level": "beginner", "target_track": track,
-        "existing_skills": [{"slug": "excel", "level": 2}], "weekly_hours": 6, "learning_styles": ["hands_on"],
-    })
-    assert r.status_code == 200, r.text
-    return r.json()
+    return client.onboard(track, existing_skills=[{"slug": "excel", "level": 2}], weekly_hours=6)
 
 
 def test_careers_public(client):
@@ -33,6 +29,27 @@ def test_onboarding_creates_profile_and_self_reported_skill(client):
     skills = client.get("/api/v1/me/skills").json()["items"]
     excel = next(s for s in skills if s["skill"]["slug"] == "excel")
     assert excel["status"] == "self_reported"
+
+
+@pytest.mark.parametrize("field,empty", [
+    ("name", "  "), ("country", ""), ("education_level", "  "), ("current_occupation", ""),
+    ("career_objective", " \n "), ("learning_styles", []),
+])
+def test_onboarding_refuses_empty_required_answers(client, field, empty):
+    client.register()
+    body = {"name": "Ada", "country": "Pakistan", "education_level": "Bachelor's degree", "current_occupation": "Student",
+            "career_objective": "Get a first job", "target_track": "data-analyst", "learning_styles": ["video"]}
+    assert client.post("/api/v1/onboarding", json={**body, field: empty}).status_code == 422
+    missing = {k: v for k, v in body.items() if k != field}
+    assert client.post("/api/v1/onboarding", json=missing).status_code == 422
+    assert client.get("/api/v1/auth/session").json()["user"]["onboarding_completed"] is False
+
+
+def test_onboarding_accepts_a_learner_with_no_skills_yet(client):
+    client.register()
+    data = client.onboard(experience_level="none", existing_skills=[], country="  Pakistan ")
+    assert data["user"]["onboarding_completed"] is True
+    assert data["profile"]["country"] == "Pakistan"
 
 
 def test_gap_analysis_is_deterministic_and_explained(client):

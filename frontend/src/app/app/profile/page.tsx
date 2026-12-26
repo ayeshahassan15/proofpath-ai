@@ -68,11 +68,11 @@ function ProfileForm() {
           )}
         </Field>
         <Field label={t("profile.headline")} optional>{(id) => <Input id={id} {...text("headline")} />}</Field>
-        <Field label={t("onboarding.country")} optional>{(id) => <Input id={id} {...text("country")} />}</Field>
-        <Field label={t("onboarding.education")} optional>{(id) => <Input id={id} {...text("education_level")} />}</Field>
-        <Field label={t("onboarding.occupation")} optional>{(id) => <Input id={id} {...text("current_occupation")} />}</Field>
+        <Field label={t("onboarding.country")}>{(id) => <Input id={id} required {...text("country")} />}</Field>
+        <Field label={t("onboarding.education")}>{(id) => <Input id={id} required {...text("education_level")} />}</Field>
+        <Field label={t("onboarding.occupation")}>{(id) => <Input id={id} required {...text("current_occupation")} />}</Field>
         <div className="sm:col-span-2">
-          <Field label={t("onboarding.objective")} optional>{(id) => <Textarea id={id} {...text("career_objective")} />}</Field>
+          <Field label={t("onboarding.objective")}>{(id) => <Textarea id={id} required {...text("career_objective")} />}</Field>
         </div>
         <div className="flex items-center gap-3 sm:col-span-2">
           <Button type="submit" loading={save.isPending}>{t("app.save")}</Button>

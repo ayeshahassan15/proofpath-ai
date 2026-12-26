@@ -15,9 +15,9 @@ type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 const btnBase =
   "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-10";
 const btnVariants: Record<ButtonVariant, string> = {
-  primary: "bg-brand text-brand-fg hover:opacity-90",
-  secondary: "border border-border bg-surface hover:bg-surface-2",
-  ghost: "hover:bg-surface-2",
+  primary: "bg-brand text-brand-fg enabled:hover:bg-brand-hover [a&]:hover:bg-brand-hover",
+  secondary: "border border-border bg-surface enabled:hover:border-brand enabled:hover:bg-brand-soft [a&]:hover:border-brand [a&]:hover:bg-brand-soft",
+  ghost: "enabled:hover:bg-brand-soft [a&]:hover:bg-brand-soft",
   danger: "bg-bad text-white hover:opacity-90 dark:text-black",
 };
 
@@ -189,7 +189,7 @@ export function Empty({ children, action }: { children: React.ReactNode; action?
 }
 
 const inputCls =
-  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm placeholder:text-muted focus:border-brand focus:outline-none min-h-10";
+  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm transition-colors placeholder:text-muted hover:border-brand focus:border-brand focus:outline-none aria-invalid:border-bad min-h-10";
 
 type FieldProps = { label: string; hint?: string; error?: string; optional?: boolean; children: (id: string, describedBy?: string) => React.ReactNode };
 

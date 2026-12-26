@@ -6,9 +6,7 @@ from app.models import LearningResource, User, UserRole
 
 def setup_user(client, track="data-analyst", hours=6):
     client.register()
-    r = client.post("/api/v1/onboarding", json={"target_track": track, "experience_level": "beginner",
-                                                "weekly_hours": hours})
-    assert r.status_code in (200, 201), r.text
+    client.onboard(track, weekly_hours=hours)
 
 
 def no_ai(monkeypatch):

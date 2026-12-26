@@ -13,7 +13,7 @@ def normalize_region(value):
 
 def setup_user(client):
     client.register()
-    client.post("/api/v1/onboarding", json={"target_track": "data-analyst", "experience_level": "beginner"})
+    client.onboard()
 
 
 def find(client, title):

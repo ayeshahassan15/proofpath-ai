@@ -102,7 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
       <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-surface/95 px-4 backdrop-blur">
         {!onboarding && (
-          <button className="rounded-md p-2 hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label={t("app.menu")} aria-expanded={open}>
+          <button className="rounded-md p-2 transition-colors hover:bg-brand-soft hover:text-brand lg:hidden" onClick={() => setOpen(true)} aria-label={t("app.menu")} aria-expanded={open}>
             <Menu className="size-5" aria-hidden />
           </button>
         )}
@@ -113,7 +113,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="ms-auto flex items-center gap-1">
           <LanguageSelect compact />
           <ThemeToggle />
-          <Link href="/app/notifications" className="relative rounded-md p-2 hover:bg-surface-2" title={t("nav.notifications")}>
+          <Link href="/app/notifications" className="relative rounded-md p-2 transition-colors hover:bg-brand-soft hover:text-brand" title={t("nav.notifications")}>
             <Bell className="size-4" aria-hidden />
             {/* Name comes from the content (no aria-label) so it always includes the visible count. */}
             <span className="sr-only">{t("nav.notifications")} </span>
@@ -121,7 +121,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="absolute -end-0.5 -top-0.5 rounded-full bg-bad px-1 text-[10px] font-semibold text-white">{unread.data.unread}</span>
             )}
           </Link>
-          <button onClick={logout} className="rounded-md p-2 hover:bg-surface-2" aria-label={t("nav.logout")} title={t("nav.logout")}>
+          <button onClick={logout} className="rounded-md p-2 transition-colors hover:bg-brand-soft hover:text-brand" aria-label={t("nav.logout")} title={t("nav.logout")}>
             <LogOut className="size-4" aria-hidden />
           </button>
         </div>
@@ -137,7 +137,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
             <div className="absolute inset-y-0 start-0 w-72 overflow-y-auto bg-surface p-3 shadow-xl">
               <div className="mb-3 flex justify-end">
-                <button className="rounded-md p-2 hover:bg-surface-2" onClick={() => setOpen(false)} aria-label={t("app.close")}>
+                <button className="rounded-md p-2 transition-colors hover:bg-brand-soft hover:text-brand" onClick={() => setOpen(false)} aria-label={t("app.close")}>
                   <X className="size-5" aria-hidden />
                 </button>
               </div>

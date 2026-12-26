@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Button, Card, Field, InlineError, Input, Loading, Select, Textarea, cx } from "@/components/ui";
 import { get, post } from "@/lib/api";
 import { useSession } from "@/lib/auth";
@@ -12,6 +12,7 @@ import { LOCALE_NAMES, LOCALES, type Locale } from "@/i18n";
 
 const STYLES = ["reading", "video", "hands_on", "projects"] as const;
 const DIFFS = ["easy", "medium", "hard", "adaptive"] as const;
+const ABOUT = ["name", "country", "education_level", "current_occupation", "career_objective"] as const;
 const EXP = ["none", "beginner", "intermediate", "advanced"] as const;
 
 export default function OnboardingPage() {
@@ -22,6 +23,8 @@ export default function OnboardingPage() {
   const tracks = useQuery({ queryKey: ["careers"], queryFn: () => get<{ items: Track[] }>("/careers") });
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: () => get<{ items: CatalogSkill[] }>("/skills/catalog") });
   const [step, setStep] = useState(0);
+  const [showErrors, setShowErrors] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
   const [f, setF] = useState({
     name: user?.name ?? "",
     preferred_language: locale as Locale,
@@ -33,6 +36,7 @@ export default function OnboardingPage() {
     career_objective: "",
     target_track: "",
     skills: {} as Record<string, number>,
+    no_skills: false,
     learning_styles: ["hands_on"] as string[],
     weekly_hours: 6,
     assessment_difficulty: "adaptive" as (typeof DIFFS)[number],
@@ -40,14 +44,14 @@ export default function OnboardingPage() {
   const submit = useMutation({
     mutationFn: () =>
       post("/onboarding", {
-        name: f.name || null,
+        name: f.name.trim(),
         preferred_language: f.preferred_language,
         explanation_language: f.explanation_language,
-        country: f.country || null,
-        education_level: f.education_level || null,
+        country: f.country.trim(),
+        education_level: f.education_level.trim(),
         experience_level: f.experience_level,
-        current_occupation: f.current_occupation || null,
-        career_objective: f.career_objective || null,
+        current_occupation: f.current_occupation.trim(),
+        career_objective: f.career_objective.trim(),
         target_track: f.target_track,
         existing_skills: Object.entries(f.skills).map(([slug, level]) => ({ slug, level })),
         learning_styles: f.learning_styles,
@@ -69,10 +73,36 @@ export default function OnboardingPage() {
 
   if (tracks.isLoading || catalog.isLoading) return <Loading />;
   const total = 4;
-  const canNext = step !== 0 || !!f.target_track;
+  const blank = (k: (typeof ABOUT)[number]) => !f[k].trim();
+  const hoursOk = Number.isInteger(f.weekly_hours) && f.weekly_hours >= 1 && f.weekly_hours <= 60;
+  const skillsOk = f.no_skills || Object.keys(f.skills).length > 0;
+  const stylesOk = f.learning_styles.length > 0;
+  const stepOk = [!!f.target_track, !ABOUT.some(blank), skillsOk, hoursOk && stylesOk][step];
+  const fieldError = (k: (typeof ABOUT)[number]) => (showErrors && blank(k) ? t("onboarding.fieldRequired") : undefined);
+
+  const about = (k: (typeof ABOUT)[number], maxLength: number, describedBy?: string) => ({
+    required: true,
+    maxLength,
+    value: f[k],
+    "aria-describedby": describedBy,
+    "aria-invalid": !!fieldError(k) || undefined,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value }),
+  });
+
+  const go = (to: number) => {
+    setShowErrors(false);
+    setStep(to);
+  };
+  const forward = () => {
+    if (!stepOk) {
+      setShowErrors(true);
+      requestAnimationFrame(() => card.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+    } else if (step < total - 1) go(step + 1);
+    else submit.mutate();
+  };
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div ref={card} className="mx-auto max-w-3xl">
       <h1 className="text-2xl font-semibold">{t("onboarding.title")}</h1>
       <p className="mt-1 text-sm text-muted" aria-live="polite">
         {t("onboarding.step", { n: step + 1, total })}
@@ -86,8 +116,8 @@ export default function OnboardingPage() {
                 <label
                   key={tr.slug}
                   className={cx(
-                    "cursor-pointer rounded-lg border p-4 text-sm",
-                    f.target_track === tr.slug ? "border-brand bg-brand-soft" : "border-border hover:bg-surface-2",
+                    "rounded-lg border p-4 text-sm transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand",
+                    f.target_track === tr.slug ? "border-brand bg-brand-soft" : "border-border hover:border-brand hover:bg-brand-soft",
                   )}
                 >
                   <input
@@ -108,13 +138,18 @@ export default function OnboardingPage() {
 
         {step === 1 && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <h2 className="font-semibold sm:col-span-2">{t("onboarding.about")}</h2>
-            <Field label={t("auth.name")}>{(id) => <Input id={id} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
-            <Field label={t("onboarding.country")} optional>
-              {(id) => <Input id={id} value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} />}
+            <div className="sm:col-span-2">
+              <h2 className="font-semibold">{t("onboarding.about")}</h2>
+              <p className="text-sm text-muted">{t("onboarding.allRequired")}</p>
+            </div>
+            <Field label={t("auth.name")} error={fieldError("name")}>
+              {(id, d) => <Input id={id} {...about("name", 120, d)} />}
             </Field>
-            <Field label={t("onboarding.education")} optional>
-              {(id) => <Input id={id} value={f.education_level} onChange={(e) => setF({ ...f, education_level: e.target.value })} />}
+            <Field label={t("onboarding.country")} error={fieldError("country")}>
+              {(id, d) => <Input id={id} {...about("country", 80, d)} />}
+            </Field>
+            <Field label={t("onboarding.education")} error={fieldError("education_level")}>
+              {(id, d) => <Input id={id} {...about("education_level", 80, d)} />}
             </Field>
             <Field label={t("onboarding.experience")}>
               {(id) => (
@@ -127,12 +162,12 @@ export default function OnboardingPage() {
                 </Select>
               )}
             </Field>
-            <Field label={t("onboarding.occupation")} optional>
-              {(id) => <Input id={id} value={f.current_occupation} onChange={(e) => setF({ ...f, current_occupation: e.target.value })} />}
+            <Field label={t("onboarding.occupation")} hint={t("onboarding.occupationHint")} error={fieldError("current_occupation")}>
+              {(id, d) => <Input id={id} {...about("current_occupation", 120, d)} />}
             </Field>
             <div className="sm:col-span-2">
-              <Field label={t("onboarding.objective")} optional>
-                {(id) => <Textarea id={id} value={f.career_objective} onChange={(e) => setF({ ...f, career_objective: e.target.value })} />}
+              <Field label={t("onboarding.objective")} error={fieldError("career_objective")}>
+                {(id, d) => <Textarea id={id} {...about("career_objective", 2000, d)} />}
               </Field>
             </div>
           </div>
@@ -150,7 +185,10 @@ export default function OnboardingPage() {
                     {skills.map((s) => {
                       const on = s.slug in f.skills;
                       return (
-                        <span key={s.slug} className={cx("inline-flex items-center rounded-full border text-sm", on ? "border-brand bg-brand-soft" : "border-border")}>
+                        <span
+                          key={s.slug}
+                          className={cx("inline-flex items-center rounded-full border text-sm transition-colors hover:border-brand hover:bg-brand-soft", on ? "border-brand bg-brand-soft" : "border-border")}
+                        >
                           <button
                             type="button"
                             aria-pressed={on}
@@ -159,7 +197,7 @@ export default function OnboardingPage() {
                               const next = { ...f.skills };
                               if (on) delete next[s.slug];
                               else next[s.slug] = 1;
-                              setF({ ...f, skills: next });
+                              setF({ ...f, skills: next, no_skills: false });
                             }}
                           >
                             {s.name}
@@ -185,15 +223,38 @@ export default function OnboardingPage() {
                 </fieldset>
               ))}
             </div>
+            <label className="mt-6 inline-flex items-center gap-2 text-sm font-medium transition-colors hover:text-brand">
+              <input
+                type="checkbox"
+                checked={f.no_skills}
+                aria-invalid={(showErrors && !skillsOk) || undefined}
+                aria-describedby="skills-error"
+                onChange={(e) => setF({ ...f, no_skills: e.target.checked, skills: e.target.checked ? {} : f.skills })}
+              />
+              {t("onboarding.noSkills")}
+            </label>
+            <p id="skills-error" role="alert" className="mt-1 text-xs text-bad">
+              {showErrors && !skillsOk && t("onboarding.skillsRequired")}
+            </p>
           </div>
         )}
 
         {step === 3 && (
           <div className="grid gap-4 sm:grid-cols-2">
             <h2 className="font-semibold sm:col-span-2">{t("onboarding.prefs")}</h2>
-            <Field label={t("onboarding.weeklyHours")}>
-              {(id) => (
-                <Input id={id} type="number" min={1} max={60} value={f.weekly_hours} onChange={(e) => setF({ ...f, weekly_hours: Number(e.target.value) })} />
+            <Field label={t("onboarding.weeklyHours")} error={showErrors && !hoursOk ? t("onboarding.hoursRequired") : undefined}>
+              {(id, d) => (
+                <Input
+                  id={id}
+                  type="number"
+                  min={1}
+                  max={60}
+                  required
+                  aria-describedby={d}
+                  aria-invalid={(showErrors && !hoursOk) || undefined}
+                  value={f.weekly_hours || ""}
+                  onChange={(e) => setF({ ...f, weekly_hours: Number(e.target.value) })}
+                />
               )}
             </Field>
             <Field label={t("onboarding.difficulty")}>
@@ -233,10 +294,12 @@ export default function OnboardingPage() {
               <legend className="mb-2 text-sm font-medium">{t("onboarding.styles")}</legend>
               <div className="flex flex-wrap gap-4">
                 {STYLES.map((s) => (
-                  <label key={s} className="inline-flex items-center gap-2 text-sm">
+                  <label key={s} className="inline-flex items-center gap-2 text-sm transition-colors hover:text-brand">
                     <input
                       type="checkbox"
                       checked={f.learning_styles.includes(s)}
+                      aria-invalid={(showErrors && !stylesOk) || undefined}
+                      aria-describedby="styles-error"
                       onChange={(e) =>
                         setF({ ...f, learning_styles: e.target.checked ? [...f.learning_styles, s] : f.learning_styles.filter((x) => x !== s) })
                       }
@@ -245,21 +308,24 @@ export default function OnboardingPage() {
                   </label>
                 ))}
               </div>
+              <p id="styles-error" role="alert" className="mt-1 text-xs text-bad">
+                {showErrors && !stylesOk && t("onboarding.stylesRequired")}
+              </p>
             </fieldset>
           </div>
         )}
 
         <InlineError error={submit.error} />
         <div className="mt-6 flex justify-between">
-          <Button variant="secondary" onClick={() => setStep((s) => s - 1)} disabled={step === 0}>
+          <Button variant="secondary" onClick={() => go(step - 1)} disabled={step === 0}>
             {t("app.back")}
           </Button>
           {step < total - 1 ? (
-            <Button onClick={() => setStep((s) => s + 1)} disabled={!canNext}>
+            <Button onClick={forward} disabled={step === 0 && !stepOk}>
               {t("app.next")}
             </Button>
           ) : (
-            <Button onClick={() => submit.mutate()} loading={submit.isPending}>
+            <Button onClick={forward} loading={submit.isPending}>
               {t("onboarding.finish")}
             </Button>
           )}

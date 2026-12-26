@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, HttpUrl, field_validator
+from pydantic import BaseModel, Field, HttpUrl, StringConstraints, field_validator
 
 from app.core.config import SUPPORTED_LANGUAGES
 from app.schemas.common import ORMModel
@@ -24,18 +24,24 @@ class SkillClaim(BaseModel):
     level: int | None = Field(default=None, ge=1, le=4)
 
 
+def _required_text(max_length: int):
+    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=max_length)]
+
+
 class OnboardingRequest(BaseModel):
-    name: str | None = Field(default=None, max_length=120)
+    """The setup form. `existing_skills` may be empty: a new learner can have no skills yet."""
+
+    name: _required_text(120)
     preferred_language: str = "en"
     explanation_language: str | None = None
-    country: str | None = Field(default=None, max_length=80)
-    education_level: str | None = Field(default=None, max_length=80)
+    country: _required_text(80)
+    education_level: _required_text(80)
     experience_level: ExperienceLevel = "beginner"
-    current_occupation: str | None = Field(default=None, max_length=120)
-    career_objective: str | None = Field(default=None, max_length=2000)
+    current_occupation: _required_text(120)
+    career_objective: _required_text(2000)
     target_track: str  # slug
     existing_skills: list[SkillClaim] = []
-    learning_styles: list[Literal["reading", "video", "hands_on", "projects"]] = []
+    learning_styles: list[Literal["reading", "video", "hands_on", "projects"]] = Field(min_length=1)
     weekly_hours: int = Field(default=5, ge=1, le=60)
     assessment_difficulty: Difficulty = "adaptive"
 

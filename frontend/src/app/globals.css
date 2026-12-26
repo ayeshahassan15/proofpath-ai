@@ -10,6 +10,7 @@
   --text: #14171c;
   --muted: #5a6270;
   --brand: #2546c9;
+  --brand-hover: #18318f;
   --brand-fg: #ffffff;
   --brand-soft: #e7ecfd;
   --ok: #18794e;
@@ -29,6 +30,7 @@
   --text: #e8ebf0;
   --muted: #a1a9b6;
   --brand: #8aa4ff;
+  --brand-hover: #b9c8ff;
   --brand-fg: #0e1116;
   --brand-soft: #1d2747;
   --ok: #5fd39a;
@@ -48,6 +50,7 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
   --color-brand-fg: var(--brand-fg);
   --color-brand-soft: var(--brand-soft);
   --color-ok: var(--ok);
@@ -77,6 +80,16 @@ body {
 /* Urdu reads better with more line height. */
 html[lang="ur"] body {
   line-height: 1.9;
+}
+
+/* Tailwind 4 keeps the plain arrow cursor on buttons; show the hand on everything that can be clicked. */
+@layer base {
+  button:not(:disabled),
+  select:not(:disabled),
+  input:is([type="checkbox"], [type="radio"]):not(:disabled),
+  label:has(input:is([type="checkbox"], [type="radio"]):not(:disabled)) {
+    cursor: pointer;
+  }
 }
 
 :focus-visible {
