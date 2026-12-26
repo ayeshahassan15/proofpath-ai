@@ -117,4 +117,35 @@ test("learner journey: sign up to shareable passport", async ({ page, browser })
     await expect(v.getByText("This passport is not available.")).toBeVisible();
     await visitor.close();
   });
+
+  await test.step("13. link preview and QR code follow the privacy setting", async () => {
+    const preview = async (url: string) => {
+      const html = await (await page.request.get(url, { headers: { "User-Agent": "LinkedInBot/1.0" } })).text();
+      const head = html.slice(0, html.indexOf("</head>"));
+      const tag = (name: string) => head.match(new RegExp(`<meta property="${name}" content="([^"]*)"`))?.[1];
+      return { title: tag("og:title"), image: tag("og:image"), html };
+    };
+    await page.getByRole("button", { name: "Create share link", exact: true }).click();
+    const shareInput = page.getByRole("textbox", { name: "Share links" });
+    await expect(shareInput).toBeVisible();
+    const shared = await preview(await shareInput.inputValue());
+    expect(shared.title).toBe("Career Passport");
+    expect(shared.html).not.toContain("Test Learner");
+
+    await page.getByLabel("Visibility").selectOption("public");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    const link = page.getByRole("link", { name: /\/passport\/test-learner-/ });
+    const publicUrl = (await link.getAttribute("href"))!;
+    await expect(page.getByRole("img", { name: `QR code that opens ${publicUrl}` })).toBeVisible();
+    const open = await preview(publicUrl);
+    expect(open.title).toBe("Test Learner: Career Passport");
+    const picture = await page.request.get(open.image!);
+    expect(picture.headers()["content-type"]).toBe("image/png");
+    expect((await picture.body()).length).toBeLessThan(600_000); // WhatsApp's limit
+
+    await page.getByLabel("Visibility").selectOption("private");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(link).toHaveCount(0);
+    expect((await preview(publicUrl)).html).not.toContain("Test Learner:");
+  });
 });
