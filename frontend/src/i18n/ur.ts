@@ -79,7 +79,7 @@ const ur: DeepPartial<Dict> = {
     mistakes: "غلطیاں", nextSteps: "اگلے اقدامات", expected: "ایک مضبوط جواب میں کیا ہوتا ہے", evaluator: "جانچنے والا",
     tryAgain: "دوبارہ کوشش کریں", history: "تاریخ", nextDifficulty: "تجویز کردہ اگلی مشکل: {n}", aiGenerated: "اے آئی سے بنایا گیا",
     curated: "منتخب شدہ", submitting: "آپ کا جواب جانچا جا رہا ہے…", sandboxNote: "کوڈ الگ تھلگ ماحول میں چلتا ہے، کبھی مرکزی سرور پر نہیں۔",
-    langNote: "آپ کسی بھی زبان میں جواب دے سکتے ہیں۔ گرامر آپ کے اسکور پر اثر نہیں ڈالتی۔", type_mcq: "کثیر انتخابی",
+    langNote: "آپ کسی بھی زبان میں جواب دے سکتے ہیں۔ گرامر آپ کے اسکور پر اثر نہیں ڈالتی۔", type_quiz: "کوئز", type_mcq: "کثیر انتخابی",
     type_short_answer: "مختصر جواب", type_code: "کوڈنگ", type_sql: "SQL", type_debugging: "غلطی تلاش کرنا",
     type_dataset_analysis: "ڈیٹا کا تجزیہ", type_scenario: "منظرنامہ", type_explanation: "وضاحت", type_project: "پروجیکٹ" },
   learning: { title: "سیکھنے کا منصوبہ", generate: "میرا منصوبہ بنائیں", regenerate: "منصوبہ دوبارہ بنائیں", weeks: "{n} ہفتے",

@@ -80,7 +80,7 @@ const ar: DeepPartial<Dict> = {
     evaluator: "قيَّمه", tryAgain: "حاول مرة أخرى", history: "السجل", nextDifficulty: "الصعوبة المقترحة التالية: {n}",
     aiGenerated: "مُنشأ بالذكاء الاصطناعي", curated: "مختار", submitting: "جارٍ تقييم إجابتك…",
     sandboxNote: "تعمل الشيفرة في بيئة معزولة، وليس على الخادم الرئيسي أبداً.",
-    langNote: "يمكنك الإجابة بأي لغة. لا تؤثر القواعد اللغوية في درجتك.", type_mcq: "اختيار من متعدد",
+    langNote: "يمكنك الإجابة بأي لغة. لا تؤثر القواعد اللغوية في درجتك.", type_quiz: "اختبار قصير", type_mcq: "اختيار من متعدد",
     type_short_answer: "إجابة قصيرة", type_code: "برمجة", type_sql: "SQL", type_debugging: "تصحيح الأخطاء",
     type_dataset_analysis: "تحليل بيانات", type_scenario: "سيناريو", type_explanation: "شرح", type_project: "مشروع" },
   learning: { title: "خطة التعلّم", generate: "أنشئ خطتي", regenerate: "إعادة إنشاء الخطة", weeks: "{n} أسابيع", hours: "{n} س",

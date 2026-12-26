@@ -24,6 +24,8 @@ from app.schemas.challenge import ChallengeSpec
 from app.seed.challenges import TEMPLATES
 from app.seed.job_descriptions import JOB_DESCRIPTIONS
 from app.seed.resources import RESOURCES
+from app.seed.skill_quizzes import QUIZZES
+from app.seed.skill_tasks import TASKS
 from app.seed.taxonomy import CATEGORIES, SKILLS, TRACKS
 from app.services.auth_service import ensure_roles
 
@@ -114,7 +116,7 @@ def seed_reference_data(db: Session) -> dict[str, int]:
     db.flush()
 
     templates = {t.slug: t for t in db.scalars(select(ChallengeTemplate))}
-    for item in TEMPLATES:
+    for item in [*TEMPLATES, *TASKS, *QUIZZES]:
         spec = prepare_template_spec(item["spec"])
         tpl = templates.get(item["slug"])
         if tpl is None:

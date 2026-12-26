@@ -21,6 +21,7 @@ CHALLENGE_TYPES = (
     "project",
     "explanation",
     "file",
+    "quiz",
 )
 
 

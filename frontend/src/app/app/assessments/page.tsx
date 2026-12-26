@@ -9,14 +9,14 @@ import { get, post } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import type { CatalogSkill, ChallengeSummary } from "@/lib/types";
 
-const TYPES = ["mcq", "short_answer", "code", "sql", "debugging", "dataset_analysis", "scenario", "explanation"] as const;
+const TYPES = ["quiz", "mcq", "short_answer", "code", "sql", "debugging", "dataset_analysis", "scenario", "explanation"] as const;
 type History = { items: { attempt_id: string; title: string; skill_name: string; type: string; difficulty: number; score: number | null; outcome: string; evaluator: string; date: string }[] };
 
 export default function AssessmentsPage() {
   const { t, formatPercent, formatDate } = useI18n();
   const router = useRouter();
   const [filters, setFilters] = useState({ skill: "", type: "", difficulty: "", q: "" });
-  const list = useQuery({ queryKey: ["challenges", filters], queryFn: () => get<{ items: ChallengeSummary[]; total: number }>("/challenges", { ...filters, page_size: 60 }) });
+  const list = useQuery({ queryKey: ["challenges", filters], queryFn: () => get<{ items: ChallengeSummary[]; total: number }>("/challenges", { ...filters, page_size: 100 }) });
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: () => get<{ items: CatalogSkill[] }>("/skills/catalog") });
   const history = useQuery({ queryKey: ["history"], queryFn: () => get<History>("/assessments/history") });
   const [open, setOpen] = useState(false);
@@ -105,7 +105,7 @@ export default function AssessmentsPage() {
             {(id) => (
               <Select id={id} value={g.challenge_type} onChange={(e) => setG({ ...g, challenge_type: e.target.value })}>
                 <option value="">—</option>
-                {TYPES.map((x) => <option key={x} value={x}>{t(`assess.type_${x}`)}</option>)}
+                {TYPES.filter((x) => x !== "quiz").map((x) => <option key={x} value={x}>{t(`assess.type_${x}`)}</option>)}
               </Select>
             )}
           </Field>

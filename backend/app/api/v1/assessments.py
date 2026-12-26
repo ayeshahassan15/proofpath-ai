@@ -72,6 +72,7 @@ class SubmitRequest(BaseModel):
     answer_text: str | None = Field(default=None, max_length=20_000)
     code: str | None = Field(default=None, max_length=50_000)
     selected_option: str | None = Field(default=None, max_length=20)
+    answers: dict[str, str] | None = Field(default=None, max_length=50)  # quiz: question id -> option id
     document_id: uuid.UUID | None = None
     answer_language: str | None = Field(default=None, max_length=8)
 
