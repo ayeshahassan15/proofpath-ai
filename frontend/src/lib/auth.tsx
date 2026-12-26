@@ -12,6 +12,7 @@ export function useSession() {
     queryKey: ["session"],
     queryFn: () => get<SessionResponse>("/auth/session"),
     staleTime: 60_000,
+    refetchOnWindowFocus: "always", // another tab may have signed in with a different account
     retry: false,
   });
   return { ...q, user: q.data?.user ?? null, authenticated: !!q.data?.authenticated };

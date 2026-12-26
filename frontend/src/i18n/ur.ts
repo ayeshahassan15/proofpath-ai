@@ -26,6 +26,7 @@ const ur: DeepPartial<Dict> = {
     forgotTitle: "پاس ورڈ دوبارہ ترتیب دیں", forgotBtn: "لنک بھیجیں", forgotSent: "اگر اس ای میل کا اکاؤنٹ موجود ہے تو لنک بھیج دیا گیا ہے۔",
     resetTitle: "نیا پاس ورڈ منتخب کریں", resetBtn: "پاس ورڈ اپ ڈیٹ کریں", resetDone: "پاس ورڈ اپ ڈیٹ ہو گیا۔ اب لاگ اِن کریں۔",
     verifyTitle: "ای میل کی تصدیق",
+    verifyDone: "آپ کی ای میل کی تصدیق ہو گئی۔ ProofPath کھل رہا ہے…",
     verifyIntro: "ہم نے {email} پر 6 ہندسوں کا کوڈ بھیجا ہے۔ آگے بڑھنے کے لیے اسے نیچے درج کریں۔",
     verifyNotSent: "بٹن دبائیں، ہم {email} پر 6 ہندسوں کا کوڈ بھیجیں گے۔",
     verifyCode: "6 ہندسوں کا کوڈ",

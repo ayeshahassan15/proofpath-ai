@@ -25,6 +25,7 @@ const en = {
     forgotTitle: "Reset your password", forgotBtn: "Send reset link", forgotSent: "If an account exists for that email, a reset link has been sent.",
     resetTitle: "Choose a new password", resetBtn: "Update password", resetDone: "Password updated. You can log in now.",
     verifyTitle: "Verify your email",
+    verifyDone: "Your email is verified. Opening ProofPath…",
     verifyIntro: "We sent a 6-digit code to {email}. Enter it below to continue.",
     verifyNotSent: "Press the button and we will send a 6-digit code to {email}.",
     verifyCode: "6-digit code",
