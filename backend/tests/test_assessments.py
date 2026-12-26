@@ -1,6 +1,8 @@
+from datetime import timedelta
+
 from sqlalchemy import select
 
-from app.models import Challenge, UserSkill
+from app.models import AssessmentAttempt, Challenge, UserSkill
 
 SOLUTION = """
 def normalize_region(value):
@@ -19,6 +21,15 @@ def setup_user(client):
 def find(client, title):
     items = client.get("/api/v1/challenges", params={"page_size": 100}).json()["items"]
     return next(c for c in items if c["title"] == title)
+
+
+def let_time_pass(db, **delta):
+    """Move every attempt into the past instead of waiting."""
+    for a in db.scalars(select(AssessmentAttempt)):
+        a.started_at -= timedelta(**delta)
+        if a.submitted_at:
+            a.submitted_at -= timedelta(**delta)
+    db.commit()
 
 
 def test_library_hides_answers(client):
@@ -50,7 +61,7 @@ def test_python_challenge_graded_in_sandbox(client, db, sandbox):
     assert client.post(f"/api/v1/attempts/{att['attempt_id']}/submit", json={"code": SOLUTION}).status_code == 403
 
 
-def test_python_partial_and_banned_import(client, sandbox):
+def test_python_partial_and_banned_import(client, db, sandbox):
     setup_user(client)
     ch = find(client, "Normalise region names")
     att = client.post(f"/api/v1/challenges/{ch['id']}/attempts").json()
@@ -60,6 +71,7 @@ def test_python_partial_and_banned_import(client, sandbox):
     assert any(t["status"] != "passed" for t in res["test_results"])
     assert res["feedback"]["mistakes"]
 
+    let_time_pass(db, hours=1)
     att = client.post(f"/api/v1/challenges/{ch['id']}/attempts").json()
     res = client.post(f"/api/v1/attempts/{att['attempt_id']}/submit",
                       json={"code": "import os\ndef normalize_region(v):\n    return os.getcwd()\n"}).json()
@@ -75,6 +87,7 @@ def test_sql_challenge(client, db, sandbox):
          "WHERE status = 'completed' GROUP BY 1 ORDER BY 1")
     res = client.post(f"/api/v1/attempts/{att['attempt_id']}/submit", json={"code": q}).json()
     assert res["score"] == 1.0, res["execution"]
+    let_time_pass(db, hours=1)
     att = client.post(f"/api/v1/challenges/{ch['id']}/attempts").json()
     res = client.post(f"/api/v1/attempts/{att['attempt_id']}/submit",
                       json={"code": "SELECT substr(order_date,1,7), SUM(amount) FROM orders GROUP BY 1"}).json()
@@ -104,6 +117,8 @@ def test_written_answer_heuristic_without_ai(client, monkeypatch):
     assert res["confidence"] == 0.4
     assert res["score"] >= 0.6
     assert res["feedback"]["generated_by"] == "rules"
+    # 60-80% is not a pass, so the key points are not given away before a retake
+    assert res["passed"] or (res["feedback"]["expected_outcome"] is None and not res["feedback"]["weak_areas"])
 
 
 def test_written_answer_with_mock_rubric_score_computed_in_python(client, mock_llm):
@@ -172,3 +187,128 @@ def test_other_users_cannot_see_personal_challenges(make_client, mock_llm):
     b.register(email="bob@example.com")
     assert b.get(f"/api/v1/challenges/{cid}").status_code == 404
     assert b.post(f"/api/v1/challenges/{cid}/attempts").status_code == 404
+
+
+MCQ = "Choosing a summary statistic"  # 3 minute estimate -> 5 minute limit
+
+
+def start(client, ch):
+    return client.post(f"/api/v1/challenges/{ch['id']}/attempts")
+
+
+def answer(client, att, option):
+    return client.post(f"/api/v1/attempts/{att['attempt_id']}/submit", json={"selected_option": option})
+
+
+def test_question_is_hidden_until_the_clock_runs(client):
+    setup_user(client)
+    ch = find(client, MCQ)
+    before = client.get(f"/api/v1/challenges/{ch['id']}").json()
+    assert before["options"] == [] and before["instructions"] == "" and before["time_limit_minutes"] == 5
+    assert before["in_progress"] is False and before["tries"] == 0 and before["retry_at"] is None
+    att = start(client, ch).json()
+    assert 290 <= att["seconds_left"] <= 300
+    assert len(att["challenge"]["options"]) == 4 and att["challenge"]["instructions"]
+    # reopening the page keeps the same attempt, the same clock and the same order
+    assert client.get(f"/api/v1/challenges/{ch['id']}").json()["options"] == att["challenge"]["options"]
+    again = start(client, ch).json()
+    assert again["attempt_id"] == att["attempt_id"] and again["started_at"] == att["started_at"]
+
+
+def test_option_order_changes_between_attempts_but_ids_do_not(client, db):
+    import uuid
+
+    from app.services.assessment_service import learner_view
+
+    setup_user(client)
+    ch = db.get(Challenge, uuid.UUID(find(client, MCQ)["id"]))
+    orders = {tuple(o["id"] for o in learner_view(ch, attempt_id=uuid.uuid4())["options"]) for _ in range(50)}
+    assert len(orders) > 5 and all(sorted(o) == ["a", "b", "c", "d"] for o in orders)
+    assert {o["id"]: o["text"] for o in learner_view(ch, attempt_id=uuid.uuid4())["options"]}["b"] == "Median"
+
+
+def test_nested_quiz_options_are_mixed_without_touching_the_original():
+    import uuid
+    from types import SimpleNamespace
+
+    from app.services.assessment_service import _mixed_options
+
+    qs = [{"id": f"q{i}", "text": "?", "options": [{"id": x, "text": x} for x in "abcd"]} for i in range(5)]
+    ch = SimpleNamespace(options=qs)
+    mixed = [_mixed_options(ch, uuid.uuid4()) for _ in range(20)]
+    assert len({tuple(q["id"] for q in m) for m in mixed}) > 5
+    assert len({tuple(o["id"] for o in m[0]["options"]) for m in mixed}) > 3
+    assert [q["id"] for q in qs] == ["q0", "q1", "q2", "q3", "q4"]
+    assert [o["id"] for o in qs[0]["options"]] == list("abcd")
+
+
+def test_late_answers_are_refused_and_count_as_a_try(client, db):
+    setup_user(client)
+    ch = find(client, MCQ)
+    att = start(client, ch).json()
+    let_time_pass(db, minutes=5, seconds=10)  # clock at zero, still inside the grace for the automatic send
+    assert client.post(f"/api/v1/attempts/{att['attempt_id']}/hint").status_code == 200
+    let_time_pass(db, seconds=30)
+    r = answer(client, att, "b")
+    assert r.status_code == 403 and r.json()["error"]["code"] == "time_up"
+    assert client.post(f"/api/v1/attempts/{att['attempt_id']}/hint").status_code == 403
+    assert client.get(f"/api/v1/attempts/{att['attempt_id']}").json()["status"] == "expired"
+    page = client.get(f"/api/v1/challenges/{ch['id']}").json()
+    assert page["tries"] == 1 and page["retry_at"] and page["options"] == []
+    assert start(client, ch).status_code == 409
+    let_time_pass(db, hours=1)
+    second = start(client, ch).json()
+    assert second["attempt_id"] != att["attempt_id"]
+    assert answer(client, second, "b").json()["try_number"] == 2
+
+
+def test_answer_just_inside_the_grace_is_graded(client, db):
+    setup_user(client)
+    ch = find(client, MCQ)
+    att = start(client, ch).json()
+    let_time_pass(db, minutes=5, seconds=10)
+    assert answer(client, att, "b").json()["score"] == 1.0
+
+
+def test_wait_between_retakes_grows(client, db):
+    setup_user(client)
+    ch = find(client, MCQ)
+    first = answer(client, start(client, ch).json(), "a").json()
+    # a failed try does not reveal the answer, because the question can be taken again
+    assert first["feedback"]["expected_outcome"] is None and first["feedback"]["expected_withheld"] is True
+    r = start(client, ch)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "retake_wait"
+    assert r.json()["error"]["details"]["retry_at"]
+    let_time_pass(db, minutes=59)
+    assert start(client, ch).status_code == 409
+    let_time_pass(db, minutes=2)
+    second = answer(client, start(client, ch).json(), "b").json()
+    assert second["try_number"] == 2 and "robust" in second["feedback"]["expected_outcome"]
+    let_time_pass(db, hours=23)
+    assert start(client, ch).status_code == 409  # 24 hours after the second try
+    let_time_pass(db, hours=2)
+    assert start(client, ch).status_code == 201
+    # other questions are not blocked, and the passport says which try it was
+    assert start(client, find(client, "Pick the right chart")).status_code == 201
+    tries = [(a["score"], a["try_number"]) for a in client.get("/api/v1/passport").json()["view"]["assessments"]]
+    assert tries == [(1.0, 2), (0.0, 1)]
+
+
+def test_another_question_on_the_same_skill_is_offered(client, sandbox):
+    setup_user(client)
+    ch = find(client, "Normalise region names")
+    att = start(client, ch).json()
+    res = client.post(f"/api/v1/attempts/{att['attempt_id']}/submit", json={"code": "x = 1"}).json()
+    other = client.get(f"/api/v1/challenges/{res['other_challenge_id']}").json()
+    assert other["skill"]["slug"] == "python" and other["id"] != ch["id"]
+
+
+def test_shared_demo_account_has_no_wait(client, db):
+    from app.models import User
+
+    setup_user(client)
+    db.scalar(select(User)).is_demo = True
+    db.commit()
+    ch = find(client, MCQ)
+    answer(client, start(client, ch).json(), "a")
+    assert start(client, ch).status_code == 201

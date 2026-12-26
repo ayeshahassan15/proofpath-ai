@@ -22,8 +22,8 @@ export default function AssessmentsPage() {
   const [open, setOpen] = useState(false);
   const [g, setG] = useState({ skill_slug: "", difficulty: "", challenge_type: "" });
   const gen = useMutation({
-    mutationFn: () => post<{ id: string }>("/challenges/generate", { skill_slug: g.skill_slug, difficulty: g.difficulty ? Number(g.difficulty) : null, challenge_type: g.challenge_type || null }),
-    onSuccess: (c) => router.push(`/app/assessments/${c.id}`),
+    mutationFn: () => post<{ challenge: { id: string } }>("/challenges/generate", { skill_slug: g.skill_slug, difficulty: g.difficulty ? Number(g.difficulty) : null, challenge_type: g.challenge_type || null }),
+    onSuccess: (r) => router.push(`/app/assessments/${r.challenge.id}`),
   });
   const skills = catalog.data?.items ?? [];
 

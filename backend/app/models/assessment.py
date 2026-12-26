@@ -110,7 +110,7 @@ class AssessmentAttempt(UUIDPk, Timestamps, Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     challenge_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("challenges.id", ondelete="CASCADE"))
     skill_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("skills.id", ondelete="CASCADE"))
-    status: Mapped[str] = mapped_column(String(20), default="in_progress")  # in_progress|submitted|evaluated|error
+    status: Mapped[str] = mapped_column(String(20), default="in_progress")  # in_progress|evaluated|expired
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     hints_used: Mapped[int] = mapped_column(Integer, default=0)
