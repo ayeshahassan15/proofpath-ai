@@ -58,8 +58,7 @@ def complete_onboarding(body: OnboardingRequest, current: CurrentUser = Depends(
                         db: Session = Depends(get_db)):
     user = current.user
     track = gap_service.get_track(db, body.target_track)
-    if body.name:
-        user.name = body.name.strip()
+    user.name = body.name
     prof = _profile(db, user.id)
     prof.country = body.country
     prof.education_level = body.education_level

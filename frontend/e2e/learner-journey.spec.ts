@@ -20,10 +20,20 @@ test("learner journey: sign up to shareable passport", async ({ page, browser })
 
   await test.step("2. onboarding", async () => {
     await page.getByRole("radio", { name: /^Data Analyst/ }).check({ force: true });
-    await page.getByRole("button", { name: "Next", exact: true }).click();
-    await page.getByRole("button", { name: "Next", exact: true }).click();
+    const next = page.getByRole("button", { name: "Next", exact: true });
+    await next.click();
+    await next.click(); // empty answers keep the learner on this step
+    await expect(page.getByText("Please fill this in")).toHaveCount(4);
+    await expect(page.getByLabel("Country")).toBeFocused();
+    await page.getByLabel("Country").fill("Pakistan");
+    await page.getByLabel("Education level").fill("Bachelor's degree");
+    await page.getByLabel("Current occupation").fill("Student");
+    await page.getByLabel("Career objective").fill("Get my first job as a data analyst");
+    await next.click();
+    await next.click(); // no skill picked and "none yet" not ticked
+    await expect(page.getByText("Choose at least one skill, or tick the box above.")).toBeVisible();
     await page.getByRole("button", { name: "SQL", exact: true }).click();
-    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await next.click();
     await page.getByRole("button", { name: "Finish setup", exact: true }).click();
     await expect(page.getByText("Platform readiness")).toBeVisible();
   });

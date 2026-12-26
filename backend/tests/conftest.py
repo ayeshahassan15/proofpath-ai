@@ -136,6 +136,15 @@ class ApiClient:
         self.csrf = r.json()["csrf_token"]
         return r.json()["user"]
 
+    def onboard(self, track="data-analyst", **overrides):
+        r = self.post("/api/v1/onboarding", json={
+            "name": "Ada Learner", "country": "Pakistan", "education_level": "Bachelor's degree",
+            "current_occupation": "Student", "career_objective": "Get a first job in tech",
+            "experience_level": "beginner", "target_track": track, "learning_styles": ["hands_on"], **overrides,
+        })
+        assert r.status_code == 200, r.text
+        return r.json()
+
 
 @pytest.fixture
 def app_instance(engine, seeded):

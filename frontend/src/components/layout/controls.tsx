@@ -23,7 +23,7 @@ export function LanguageSelect({ compact }: { compact?: boolean }) {
           setLocale(l);
           if (authenticated) save.mutate(l);
         }}
-        className="rounded-md border border-border bg-surface px-2 py-1 text-sm min-h-8"
+        className="rounded-md border border-border bg-surface px-2 py-1 text-sm min-h-8 transition-colors hover:border-brand"
       >
         {LOCALES.map((l) => (
           <option key={l} value={l} lang={l}>
@@ -47,7 +47,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(next)}
-      className="rounded-md p-2 hover:bg-surface-2"
+      className="rounded-md p-2 transition-colors hover:bg-brand-soft hover:text-brand"
       aria-label={`${t("app.theme")}: ${t(`app.${theme}`)}`}
       title={`${t("app.theme")}: ${t(`app.${theme}`)}`}
     >

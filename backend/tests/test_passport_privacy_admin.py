@@ -5,7 +5,7 @@ from app.models import AuditLog, Role, User, UserRole
 
 def setup_user(client, email="ada@example.com"):
     client.register(email=email)
-    client.post("/api/v1/onboarding", json={"target_track": "data-analyst", "experience_level": "beginner"})
+    client.onboard()
 
 
 def make_admin(db, email):
