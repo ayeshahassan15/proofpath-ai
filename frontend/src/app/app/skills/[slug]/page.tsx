@@ -28,8 +28,8 @@ export default function SkillDetail() {
   const report = useMutation({ mutationFn: (reported: boolean) => put(`/me/skills/${slug}/self-report`, { reported, level: reported ? 1 : null }), onSuccess: refresh });
   const removeEv = useMutation({ mutationFn: (id: string) => del(`/evidence/${id}`), onSuccess: refresh });
   const gen = useMutation({
-    mutationFn: () => post<{ id: string }>("/challenges/generate", { skill_slug: slug }),
-    onSuccess: (c) => router.push(`/app/assessments/${c.id}`),
+    mutationFn: () => post<{ challenge: { id: string } }>("/challenges/generate", { skill_slug: slug }),
+    onSuccess: (r) => router.push(`/app/assessments/${r.challenge.id}`),
   });
   const [open, setOpen] = useState(false);
   const [ev, setEv] = useState({ source_type: "manual", title: "", description: "", url: "" });

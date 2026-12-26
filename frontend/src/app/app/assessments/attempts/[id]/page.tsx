@@ -15,18 +15,23 @@ export default function ResultPage() {
   const q = useQuery({
     queryKey: ["attempt", id],
     queryFn: () => get<AttemptResult>(`/attempts/${id}`),
-    refetchInterval: (query) => (query.state.data && !query.state.data.challenge ? 3000 : false),
+    refetchInterval: (query) => (query.state.data && !query.state.data.challenge && query.state.data.status !== "expired" ? 3000 : false),
   });
   if (q.isLoading) return <Loading />;
   if (q.error) return <ErrorState error={q.error} />;
   const r = q.data!;
-  if (!r.challenge) return <Notice>{r.status === "in_progress" ? t("assess.submitting") : r.status}</Notice>;
+  if (!r.challenge) return <Notice>{r.status === "in_progress" ? t("assess.submitting") : r.status === "expired" ? t("assess.timeUp") : r.status}</Notice>;
   const fb = r.feedback;
   const execErr = (r.execution as { execution_error?: string } | null)?.execution_error;
 
   return (
     <>
-      <PageHeader title={`${t("assess.result")}: ${r.challenge.title}`} sub={r.challenge.skill.name} actions={<ButtonLink href={`/app/assessments/${r.challenge.id}`} variant="secondary">{t("assess.tryAgain")}</ButtonLink>} />
+      <PageHeader title={`${t("assess.result")}: ${r.challenge.title}`} sub={r.challenge.skill.name} actions={
+        <>
+          {r.other_challenge_id && <ButtonLink href={`/app/assessments/${r.other_challenge_id}`}>{t("assess.otherQuestion")}</ButtonLink>}
+          <ButtonLink href={`/app/assessments/${r.challenge.id}`} variant="secondary">{t("assess.tryAgain")}</ButtonLink>
+        </>
+      } />
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>
           <p className="text-sm text-muted">{t("assess.score")}</p>
@@ -36,6 +41,7 @@ export default function ResultPage() {
           <dl className="mt-4 space-y-1 text-sm">
             <div className="flex justify-between gap-2"><dt className="text-muted">{t("assess.evaluator")}</dt><dd>{r.evaluator}</dd></div>
             {r.confidence != null && <div className="flex justify-between gap-2"><dt className="text-muted">{t("skills.confidence")}</dt><dd>{formatPercent(r.confidence)}</dd></div>}
+            {r.try_number != null && <div className="flex justify-between gap-2"><dt className="text-muted">{t("assess.tryNumber")}</dt><dd>{r.try_number}</dd></div>}
             {r.hints_used != null && <div className="flex justify-between gap-2"><dt className="text-muted">{t("assess.hintsUsed", { n: "" }).replace(/:\s*$/, "")}</dt><dd>{r.hints_used}</dd></div>}
           </dl>
           {r.next && <p className="mt-4 text-sm">{t("assess.nextDifficulty", { n: `L${r.next.difficulty}` })} <span className="block text-xs text-muted">{r.next.reason}</span></p>}
@@ -79,6 +85,7 @@ export default function ResultPage() {
               <div><h3 className="text-sm font-semibold">{t("assess.nextSteps")}</h3><ul className="mt-1 list-disc ps-5 text-sm">{fb.next_steps.map((s) => <li key={s}>{s}</li>)}</ul></div>
             </div>
             {fb.expected_outcome && <div className="mt-4"><h3 className="text-sm font-semibold">{t("assess.expected")}</h3><Prose text={fb.expected_outcome} /></div>}
+            {fb.expected_withheld && <p className="mt-4 text-sm text-muted">{t("assess.answerLater")}</p>}
             {fb.language_quality_note && <p className="mt-3 text-xs text-muted">{fb.language_quality_note}</p>}
           </Card>
         )}

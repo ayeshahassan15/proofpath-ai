@@ -32,7 +32,7 @@ All screenshots are of this code running locally with the labelled demo account.
 - **Skill Evidence Engine**: six-level status ladder; evidence from assessments, projects, GitHub and reviewers.
 - **Gap analysis**: readiness score with its formula and weights shown, per-skill factors, and a learning sequence that
   respects prerequisites.
-- **Assessments**: Python and SQL challenges run in an isolated sandbox with hidden tests; MCQ, short answers and
+- **Assessments**: Python and SQL challenges run in an isolated sandbox with hidden tests; every skill has at least one test; quizzes, MCQ, short answers and
   scenarios use published rubrics. Hints are revealed one at a time and recorded. AI-assisted grading is labelled.
 - **Adaptive learning plan**: milestones that re-order as the learner passes or struggles, using only resources from
   the curated catalogue (no invented links).

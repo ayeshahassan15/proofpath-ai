@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import math
+import random
 import uuid
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import or_, select
@@ -12,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.agents.graph import assessment_evaluation_graph, challenge_generation_graph
 from app.agents.runtime import run_graph
 from app.agents.verification_agent import static_python_check
-from app.core.exceptions import ForbiddenError, NotFoundError, ValidationFailed
+from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationFailed
 from app.database.base import utcnow
 from app.ml.analytics import Attempt, next_difficulty, outcome_for
 from app.ml.scoring import DEFAULT_CONFIG
@@ -27,6 +29,7 @@ from app.models import (
     ChallengeTemplate,
     ChallengeTestCase,
     Skill,
+    User,
     UserPreferences,
     UserSkill,
 )
@@ -52,7 +55,9 @@ def challenge_from_spec(db: Session, spec_dict: dict, *, template: ChallengeTemp
         skill_id=skill.id, created_for_user_id=user_id, title=spec.title, description=spec.description,
         learning_objective=spec.learning_objective, challenge_type=spec.challenge_type, difficulty=spec.difficulty,
         instructions=spec.instructions, starter_code=spec.starter_code, language=spec.language,
-        options=[o.model_dump() for o in spec.options], files=[f.model_dump() for f in spec.files],
+        # A quiz stores its questions here; they contain no answers (those are in `hidden`).
+        options=[o.model_dump() for o in (spec.questions if spec.challenge_type == "quiz" else spec.options)],
+        files=[f.model_dump() for f in spec.files],
         deliverables=spec.deliverables, time_estimate_minutes=spec.time_estimate_minutes, hints=spec.hints,
         reference_concepts=spec.reference_concepts, visible_tests=[v.model_dump() for v in spec.visible_tests],
         hidden=hidden, generated_by=generated_by, validation=validation or {"validated": True},
@@ -80,13 +85,23 @@ def ensure_library(db: Session) -> None:
     db.flush()
 
 
-def learner_view(ch: Challenge, *, include_hidden_counts: bool = True) -> dict:
+def _mixed_options(ch: Challenge, attempt_id: uuid.UUID) -> list:
+    """Options in an order that differs per attempt but stays the same within one. Ids do not change, so grading is
+    unaffected. When an option is itself a question with options (quizzes), those are mixed too."""
+    rng = random.Random(attempt_id.int)
+    items = [{**o, "options": rng.sample(o["options"], len(o["options"]))} if o.get("options") else o
+             for o in ch.options or []]
+    rng.shuffle(items)
+    return items
+
+
+def learner_view(ch: Challenge, *, include_hidden_counts: bool = True, attempt_id: uuid.UUID | None = None) -> dict:
     """Serialise ONLY learner-visible fields. Hidden tests, reference answers and correct options never leave."""
     d = {
         "id": str(ch.id), "title": ch.title, "description": ch.description,
         "learning_objective": ch.learning_objective, "challenge_type": ch.challenge_type,
         "difficulty": ch.difficulty, "instructions": ch.instructions, "starter_code": ch.starter_code,
-        "language": ch.language, "options": ch.options, "files": ch.files, "deliverables": ch.deliverables,
+        "language": ch.language, "options": _mixed_options(ch, attempt_id) if attempt_id else ch.options, "files": ch.files, "deliverables": ch.deliverables,
         "time_estimate_minutes": ch.time_estimate_minutes, "hint_count": len(ch.hints or []),
         "reference_concepts": ch.reference_concepts, "visible_tests": ch.visible_tests,
         "rubric": [{"criterion": r.criterion, "description": r.description, "weight": r.weight, "method": r.method}
@@ -120,9 +135,10 @@ def list_challenges(db: Session, user_id: uuid.UUID, *, track: str | None = None
     if q:
         ql = q.lower()
         rows = [c for c in rows if ql in c.title.lower() or ql in c.description.lower()]
-    best = {a.challenge_id: r.score for a, r in db.execute(
-        select(AssessmentAttempt, AssessmentResult).join(AssessmentResult)
-        .where(AssessmentAttempt.user_id == user_id)).all()}
+    best: dict[uuid.UUID, float] = {}
+    for a, r in db.execute(select(AssessmentAttempt, AssessmentResult).join(AssessmentResult)
+                           .where(AssessmentAttempt.user_id == user_id)).all():
+        best[a.challenge_id] = max(r.score, best.get(a.challenge_id, 0.0))
     total = len(rows)
     rows = rows[(page - 1) * page_size: page * page_size]
     db.commit()
@@ -172,7 +188,8 @@ def generate_challenge(db: Session, user_id: uuid.UUID, skill_slug: str, *, diff
     seen = {str(c.template_id) for c in db.scalars(select(Challenge).join(
         AssessmentAttempt, AssessmentAttempt.challenge_id == Challenge.id).where(AssessmentAttempt.user_id == user_id))}
     templates.sort(key=lambda t: (str(t.id) in seen, abs(t.difficulty - level),
-                                  0 if not challenge_type or t.challenge_type == challenge_type else 1))
+                                  0 if not challenge_type or t.challenge_type == challenge_type else 1,
+                                  random.random()))
     examples = [{**t.spec, "slug": t.slug} for t in templates[:3]]
     history = [{"score": a.score, "difficulty": a.difficulty, "type": a.challenge_type}
                for a in _skill_history(db, user_id, skill.id)]
@@ -211,19 +228,141 @@ def generate_challenge(db: Session, user_id: uuid.UUID, skill_slug: str, *, diff
 # ---------------------------------------------------------------- attempts & grading
 
 
+# Time limits and retake waits are computed from started_at/submitted_at, so nothing extra is stored and an attempt
+# that was left open closes by itself.
+
+SUBMIT_GRACE = timedelta(seconds=30)  # answers sent automatically when the clock hits zero still count
+RETAKE_WAITS = (timedelta(hours=1), timedelta(hours=24))  # after the first try, after every later try
+
+
+def time_limit_minutes(ch: Challenge) -> int:
+    return max(3, math.ceil(ch.time_estimate_minutes * 1.5))
+
+
+def _deadline(att: AssessmentAttempt) -> datetime:
+    return att.started_at + timedelta(minutes=time_limit_minutes(att.challenge))
+
+
+def _is_open(att: AssessmentAttempt) -> bool:
+    return att.status == "in_progress" and utcnow() <= _deadline(att) + SUBMIT_GRACE
+
+
+def _finished_at(att: AssessmentAttempt) -> datetime:
+    return att.submitted_at or _deadline(att)
+
+
+def _attempts(db: Session, user_id: uuid.UUID, *criteria: Any) -> list[AssessmentAttempt]:
+    return list(db.scalars(select(AssessmentAttempt).where(AssessmentAttempt.user_id == user_id, *criteria)
+                           .order_by(AssessmentAttempt.created_at)))
+
+
+def _retry_at(finished: list[AssessmentAttempt], *, is_demo: bool) -> datetime | None:
+    """When the same question can be taken again, or None if it can be taken now."""
+    if not finished or is_demo:  # the demo account is shared, so one visitor must not block the next
+        return None
+    at = max(_finished_at(a) for a in finished) + RETAKE_WAITS[min(len(finished), len(RETAKE_WAITS)) - 1]
+    return at if at > utcnow() else None
+
+
+def _is_demo(db: Session, user_id: uuid.UUID) -> bool:
+    return bool(db.scalar(select(User.is_demo).where(User.id == user_id)))
+
+
+def try_numbers(db: Session, user_id: uuid.UUID) -> dict[uuid.UUID, int]:
+    """Attempt id -> 1 for the first try at that question, 2 for the second... Tries that ran out of time count."""
+    counts: dict[uuid.UUID, int] = {}
+    out: dict[uuid.UUID, int] = {}
+    for a in _attempts(db, user_id):
+        counts[a.challenge_id] = out[a.id] = counts.get(a.challenge_id, 0) + 1
+    return out
+
+
+def other_question(db: Session, user_id: uuid.UUID, ch: Challenge) -> uuid.UUID | None:
+    """Another question on the same skill that can be taken now: untried first, then the closest level, then random."""
+    tried: dict[uuid.UUID, list[AssessmentAttempt]] = {}
+    for a in _attempts(db, user_id, AssessmentAttempt.skill_id == ch.skill_id):
+        tried.setdefault(a.challenge_id, []).append(a)
+    is_demo = _is_demo(db, user_id)
+    options = []
+    for c in db.scalars(select(Challenge).where(
+            Challenge.skill_id == ch.skill_id, Challenge.id != ch.id,
+            or_(Challenge.created_for_user_id.is_(None), Challenge.created_for_user_id == user_id))):
+        past = tried.get(c.id, [])
+        finished = [a for a in past if not _is_open(a)]
+        if any(a.result and a.result.passed for a in past) or _retry_at(finished, is_demo=is_demo):
+            continue
+        options.append((bool(past), abs(c.difficulty - ch.difficulty), random.random(), c.id))
+    return min(options)[-1] if options else None
+
+
+def challenge_page(db: Session, user_id: uuid.UUID, ch: Challenge) -> dict:
+    """The challenge as its page shows it. The question itself stays hidden until an attempt is running; otherwise
+    learners could solve it first and start the clock afterwards."""
+    attempts = _attempts(db, user_id, AssessmentAttempt.challenge_id == ch.id)
+    running = next((a for a in attempts if _is_open(a)), None)
+    finished = [a for a in attempts if a is not running]
+    view = learner_view(ch, attempt_id=running.id if running else None)
+    if running is None:
+        view |= {"instructions": "", "starter_code": None, "options": [], "files": [], "deliverables": [],
+                 "reference_concepts": [], "visible_tests": []}
+    retry_at = None if running else _retry_at(finished, is_demo=_is_demo(db, user_id))
+    other = other_question(db, user_id, ch) if retry_at else None
+    return view | {
+        "time_limit_minutes": time_limit_minutes(ch), "in_progress": running is not None, "tries": len(finished),
+        "retry_at": retry_at.isoformat() if retry_at else None,
+        "other_challenge_id": str(other) if other else None,
+    }
+
+
 def start_attempt(db: Session, user_id: uuid.UUID, challenge_id: uuid.UUID) -> AssessmentAttempt:
     ch = get_challenge_for_user(db, user_id, challenge_id)
-    open_attempt = db.scalar(select(AssessmentAttempt).where(
-        AssessmentAttempt.user_id == user_id, AssessmentAttempt.challenge_id == ch.id,
-        AssessmentAttempt.status == "in_progress"))
-    if open_attempt:
-        return open_attempt
+    # One start at a time per learner: two parallel requests must not open two attempts at the same question.
+    # key_share: other sessions may still insert rows that reference this user (grading workflows do).
+    is_demo = db.scalar(select(User.is_demo).where(User.id == user_id).with_for_update(key_share=True))
+    finished = []
+    for a in _attempts(db, user_id, AssessmentAttempt.challenge_id == ch.id):
+        if _is_open(a):
+            return a
+        if a.status == "in_progress":
+            a.status, a.submitted_at = "expired", _deadline(a)
+        finished.append(a)
+    retry_at = _retry_at(finished, is_demo=bool(is_demo))
+    if retry_at:
+        raise ConflictError("You need to wait before taking this question again.", code="retake_wait",
+                            details={"retry_at": retry_at.isoformat()})
     att = AssessmentAttempt(user_id=user_id, challenge_id=ch.id, skill_id=ch.skill_id, status="in_progress",
                             started_at=utcnow())
     db.add(att)
     record_activity(db, user_id, "assessment_started", ch.id)
     db.flush()
     return att
+
+
+def attempt_started_view(db: Session, att: AssessmentAttempt) -> dict:
+    # Seconds rather than a clock time, because the learner's own clock may be wrong.
+    left = (_deadline(att) - utcnow()).total_seconds()
+    return {"attempt_id": str(att.id), "status": att.status, "started_at": att.started_at.isoformat(),
+            "seconds_left": max(0, math.floor(left)), "hints": att.challenge.hints[: att.hints_used],
+            "challenge": challenge_page(db, att.user_id, att.challenge)}
+
+
+def use_hint(db: Session, user_id: uuid.UUID, attempt_id: uuid.UUID) -> dict:
+    att = db.get(AssessmentAttempt, attempt_id)
+    if att is None or att.user_id != user_id:
+        raise NotFoundError("Attempt not found")
+    _require_open(att)
+    hints = att.challenge.hints
+    if att.hints_used < len(hints):
+        att.hints_used += 1
+    return {"hints": hints[: att.hints_used], "remaining": len(hints) - att.hints_used}
+
+
+def _require_open(att: AssessmentAttempt) -> None:
+    if att.status == "expired" or (att.status == "in_progress" and not _is_open(att)):
+        raise ForbiddenError("Time is up for this attempt.", code="time_up")
+    if att.status != "in_progress":
+        raise ForbiddenError("This attempt was already submitted. Start a new attempt to try again.",
+                             code="attempt_closed")
 
 
 def _norm_cell(v: Any) -> Any:
@@ -262,6 +401,16 @@ def grade_deterministic(ch: Challenge, sub: dict) -> dict:
         if "exact" in rubric:
             det["criterion_scores"][rubric["exact"]] = 1.0 if correct else 0.0
         det["mcq"] = {"correct": correct}
+    elif t == "quiz":
+        answers, right = sub.get("answers") or {}, ch.hidden.get("answers") or {}
+        for i, question in enumerate(sub.get("questions") or ch.options, 1):
+            ok = answers.get(question["id"]) == right[question["id"]]
+            det["tests"].append({"name": f"{i}. {question['topic']}", "status": "passed" if ok else "failed",
+                                 "message": "" if ok else "Not the right answer. Review this topic and try again."})
+        correct = sum(x["status"] == "passed" for x in det["tests"])
+        if "exact" in rubric:
+            det["criterion_scores"][rubric["exact"]] = round(correct / len(det["tests"]), 4)
+            det["criterion_notes"][rubric["exact"]] = f"{correct}/{len(det['tests'])} questions correct"
     elif ch.language == "python" and t in ("code", "debugging"):
         code = sub.get("code") or ""
         static = static_python_check(code, ch.hidden.get("banned_imports", []))
@@ -315,14 +464,23 @@ def submit(db: Session, user_id: uuid.UUID, attempt_id: uuid.UUID, payload: dict
     att = db.get(AssessmentAttempt, attempt_id)
     if att is None or att.user_id != user_id:
         raise NotFoundError("Attempt not found")
-    if att.status != "in_progress":
-        raise ForbiddenError("This attempt was already submitted. Start a new attempt to try again.",
-                             code="attempt_closed")
+    _require_open(att)
     ch = att.challenge
     text = (payload.get("answer_text") or "").strip()
     code = payload.get("code")
     if ch.challenge_type == "mcq" and not payload.get("selected_option"):
         raise ValidationFailed("Select an option")
+    answers = payload.get("answers") or {}
+    questions = _mixed_options(ch, att.id) if ch.challenge_type == "quiz" else []  # numbered as the learner saw them
+    if ch.challenge_type == "quiz":
+        # When time runs out the page sends what there is, and unanswered questions count as wrong. The page counts
+        # whole seconds, so it can be slightly early.
+        if utcnow() < _deadline(att) - timedelta(seconds=5) and any(not answers.get(question["id"]) for question in questions):
+            raise ValidationFailed("Answer every question before submitting")
+        # Kept in readable form, so results, exports and AI feedback can show what was chosen.
+        text = "\n".join(f"{i}. {question['text']}\n" + next(
+            (f"→ {o['text']}" for o in question["options"] if o["id"] == answers.get(question["id"])), "→ —")
+            for i, question in enumerate(questions, 1))
     if ch.challenge_type in ("code", "debugging", "sql") and not (code or text):
         raise ValidationFailed("Submit your code or query")
     if ch.challenge_type in ("short_answer", "explanation", "scenario", "dataset_analysis", "project") and len(text) < 10:
@@ -340,7 +498,8 @@ def submit(db: Session, user_id: uuid.UUID, attempt_id: uuid.UUID, payload: dict
                                selected_option=payload.get("selected_option"), document_id=payload.get("document_id"),
                                answer_language=payload.get("answer_language"))
     db.add(sub)
-    det = grade_deterministic(ch, {"code": code, "text": text, "selected_option": payload.get("selected_option")})
+    det = grade_deterministic(ch, {"code": code, "text": text, "selected_option": payload.get("selected_option"),
+                                   "answers": answers, "questions": questions})
     challenge_payload = {
         "title": ch.title, "instructions": ch.instructions, "skill_slug": ch.skill.slug,
         "challenge_type": ch.challenge_type, "learning_objective": ch.learning_objective, "files": ch.files,
@@ -372,6 +531,11 @@ def submit(db: Session, user_id: uuid.UUID, attempt_id: uuid.UUID, payload: dict
     expected = None
     if ch.challenge_type == "mcq":
         expected = ch.hidden.get("reference_answer") or None  # shown after submission
+    elif ch.challenge_type == "quiz":
+        # Showing the answers after a failed try would let anyone pass by simply repeating the quiz.
+        if score >= DEFAULT_CONFIG.mastery_pass_score:
+            why = ch.hidden.get("explanations", {})
+            expected = "\n".join(f"{i}. {why[question['id']]}" for i, question in enumerate(questions, 1))
     elif ch.challenge_type in ("short_answer", "explanation", "scenario", "dataset_analysis"):
         expected = "Key points a complete answer covers:\n- " + "\n- ".join(ch.hidden.get("key_points", []))
     db.add(AssessmentFeedback(
@@ -406,20 +570,27 @@ def submit(db: Session, user_id: uuid.UUID, attempt_id: uuid.UUID, payload: dict
 def result_view(db: Session, att: AssessmentAttempt) -> dict:
     r = att.result
     if r is None:
-        return {"attempt_id": str(att.id), "status": att.status, "challenge_id": str(att.challenge_id),
+        status = "expired" if att.status == "in_progress" and not _is_open(att) else att.status
+        return {"attempt_id": str(att.id), "status": status, "challenge_id": str(att.challenge_id),
                 "hints_used": att.hints_used}
     fb = r.feedback
     skill = att.challenge.skill
     nxt = recommend_difficulty(db, att.user_id, skill)
+    other = other_question(db, att.user_id, att.challenge)
+    # The same question can be retaken, so its answer stays hidden until the learner has passed.
+    weak_areas = fb.weak_areas if fb and (r.passed or fb.generated_by != "rules") else []
     return {
-        "attempt_id": str(att.id), "status": att.status, "challenge": learner_view(att.challenge),
+        "attempt_id": str(att.id), "status": att.status, "challenge": learner_view(att.challenge, attempt_id=att.id),
+        "try_number": try_numbers(db, att.user_id)[att.id], "other_challenge_id": str(other) if other else None,
         "score": r.score, "passed": r.passed, "outcome": r.outcome, "criteria": r.criteria,
-        "test_results": r.test_results, "execution": r.execution, "confidence": r.confidence,
+        "test_results": [{**t, "passed": t.get("status") == "passed"} for t in r.test_results or []],
+        "execution": r.execution, "confidence": r.confidence,
         "evaluator": r.evaluator, "evaluated_at": r.created_at.isoformat(),
         "hints_used": att.hints_used, "hints": att.challenge.hints,
         "feedback": {"summary": fb.summary, "strengths": fb.strengths, "mistakes": fb.mistakes,
-                     "weak_areas": fb.weak_areas, "next_steps": fb.next_steps,
-                     "expected_outcome": fb.expected_outcome, "language": fb.language,
+                     "weak_areas": weak_areas, "next_steps": fb.next_steps,
+                     "expected_outcome": fb.expected_outcome if r.passed else None,
+                     "expected_withheld": bool(fb.expected_outcome) and not r.passed, "language": fb.language,
                      "language_quality_note": fb.language_quality_note, "generated_by": fb.generated_by} if fb else None,
         "submission": next(({"answer_text": s.answer_text, "code": s.code, "selected_option": s.selected_option}
                             for s in att.submissions), None),
