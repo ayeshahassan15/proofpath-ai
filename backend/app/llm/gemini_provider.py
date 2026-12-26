@@ -16,6 +16,8 @@ from app.llm.base import (
     LLMServerError,
 )
 
+THINKING_HEADROOM = 8192
+
 
 class GeminiProvider:
     name = "gemini"
@@ -45,8 +47,11 @@ class GeminiProvider:
             code = getattr(exc, "code", None) or 0
             if code == 429:
                 return LLMRateLimited(str(exc), provider=self.name, status=429)
-            if code in (401, 403):
+            # Google answers an invalid key with 400 (reason API_KEY_INVALID), not 401.
+            if code in (401, 403) or "API_KEY_INVALID" in str(exc):
                 return LLMAuthError("Gemini rejected the API key", provider=self.name, status=code)
+            if code == 402:
+                return LLMError("The Gemini account has no credit left", provider=self.name, status=code)
             if code >= 500:
                 return LLMServerError(str(exc), provider=self.name, status=code)
             return LLMError(str(exc), provider=self.name, status=code)
@@ -55,13 +60,14 @@ class GeminiProvider:
     def _config(self, request: LLMRequest, timeout: float):
         from google.genai import types
 
+        # Gemini 3 models think before answering, and thinking counts towards max_output_tokens: without headroom
+        # the JSON is cut off. They also ignore temperature, so it is not sent.
         cfg: dict = {
             "system_instruction": request.system,
-            "max_output_tokens": request.max_tokens,
+            "max_output_tokens": request.max_tokens + THINKING_HEADROOM,
+            "thinking_config": types.ThinkingConfig(thinking_level="low"),
             "http_options": types.HttpOptions(timeout=int(timeout * 1000)),
         }
-        if request.temperature is not None:
-            cfg["temperature"] = request.temperature
         if request.json_schema is not None:
             cfg["response_mime_type"] = "application/json"
             cfg["response_json_schema"] = request.json_schema
@@ -88,7 +94,9 @@ class GeminiProvider:
             provider=self.name,
             model=model,
             tokens_in=getattr(usage, "prompt_token_count", 0) or 0,
-            tokens_out=getattr(usage, "candidates_token_count", 0) or 0,
+            # Thinking tokens are billed as output.
+            tokens_out=(getattr(usage, "candidates_token_count", 0) or 0)
+            + (getattr(usage, "thoughts_token_count", 0) or 0),
             latency_ms=int((time.perf_counter() - start) * 1000),
         )
 

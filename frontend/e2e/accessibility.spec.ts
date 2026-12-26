@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 // accessibility problems; manual keyboard and screen-reader testing is still needed.
 const PUBLIC = ["/", "/login", "/register", "/forgot-password"];
 const APP = ["/app", "/app/profile", "/app/skills", "/app/gap-analysis", "/app/assessments", "/app/learning",
-  "/app/resources", "/app/projects", "/app/github", "/app/strategist", "/app/passport", "/app/settings"];
+  "/app/resources", "/app/projects", "/app/github", "/app/strategist", "/app/interviews", "/app/passport", "/app/settings"];
 
 async function audit(page: Page, path: string) {
   await page.goto(path);

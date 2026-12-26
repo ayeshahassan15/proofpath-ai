@@ -17,15 +17,16 @@ from app.llm.openai_provider import OpenAIProvider
 DEFAULT_MODELS: dict[str, dict[str, str]] = {
     "anthropic": {"economy": "claude-haiku-5-5", "standard": "claude-sonnet-5-5", "strong": "claude-sonnet-5-5"},
     "openai": {"economy": "gpt-5.4-mini", "standard": "gpt-5.4", "strong": "gpt-5.5"},
-    "gemini": {"economy": "gemini-2.5-flash", "standard": "gemini-2.5-flash", "strong": "gemini-2.5-pro"},
+    # The 2.5 models only answer projects that already used them, so a new key needs the 3.x models.
+    "gemini": {"economy": "gemini-3.5-flash-lite", "standard": "gemini-3.8-flash", "strong": "gemini-3.8-flash"},
     "mock": {"economy": "mock-1", "standard": "mock-1", "strong": "mock-1"},
 }
 
 # USD per million tokens (input, output). Sources, checked 2026-12-19:
 #  - Anthropic: platform.claude.com/docs/en/about-claude/pricing
 #  - OpenAI: openai.com/api/pricing
-# Gemini prices are not listed here because the published price list could not be verified for these
-# model ids; cost is recorded as 0 with `price_known=False` until an admin sets prices.
+#  - Gemini: aistudio.google.com/docs/pricing (checked 2026-12-26). gemini-3.8-flash is listed at the price that
+#    starts on 2027-01-01; it is half that until then. On Google's free plan nothing is charged.
 PRICING: dict[str, tuple[float, float]] = {
     "claude-haiku-5-5": (0.10, 0.50),
     "claude-sonnet-5-5": (2.0, 10.0),
@@ -33,6 +34,8 @@ PRICING: dict[str, tuple[float, float]] = {
     "gpt-5.5": (5.0, 30.0),
     "gpt-5.4": (2.5, 15.0),
     "gpt-5.4-mini": (0.75, 4.5),
+    "gemini-3.5-flash-lite": (0.30, 2.50),
+    "gemini-3.8-flash": (1.50, 7.50),
     "mock-1": (0.0, 0.0),
 }
 
@@ -46,6 +49,8 @@ TASK_TIERS: dict[str, str] = {
     "learning_explanation": "standard",
     "portfolio_project": "standard",
     "career_strategist": "strong",
+    "interview_questions": "standard",
+    "interview_feedback": "strong",
     "verification": "economy",
     "provider_test": "economy",
 }

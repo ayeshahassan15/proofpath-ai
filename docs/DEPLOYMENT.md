@@ -125,6 +125,19 @@ Limits to know (checked against Vercel's docs in December 2026):
 2. Environment variable `BACKEND_URL=https://<api>.vercel.app` (no trailing slash). No API keys here.
 3. Deploy. If the API's `FRONTEND_URL` was a guess, correct it and redeploy the API.
 
+### 3. Turn on AI (optional)
+
+AI feedback, AI practice tests and practice interviews need one provider key on the **API** project. For Gemini:
+
+1. Create a key at `https://aistudio.google.com/apikey`. Use a project whose plan is **Paid**: Google's terms say not to
+   send personal information on the free plan, and allow only the paid plan for people in the EEA, UK and Switzerland.
+   Learners upload CVs, so the free plan does not fit this app as it is.
+2. Add `GOOGLE_API_KEY` to the API project's Production environment variables and redeploy. Never put it in the
+   frontend project or in the repository.
+3. `/api/health/ready` then shows `"gemini": "configured"`. That only means a key is present; an admin can check that
+   it works under **Admin → Providers → Test**.
+4. Set a monthly spend cap in AI Studio. Each learner can start 5 practice interviews a day.
+
 ## Checklist before going public
 
 - `ENVIRONMENT=production` (the API then refuses to start without a strong `SECRET_KEY` and a `TOKEN_ENCRYPTION_KEY`).

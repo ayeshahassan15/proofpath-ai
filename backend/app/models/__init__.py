@@ -40,6 +40,7 @@ from app.models.evidence import (
     SkillStatus,
     UserSkill,
 )
+from app.models.interview import InterviewSession
 from app.models.learning import LearningMilestone, LearningPath, LearningProgress, LearningResource, Recommendation
 from app.models.system import (
     ActivityEvent,
