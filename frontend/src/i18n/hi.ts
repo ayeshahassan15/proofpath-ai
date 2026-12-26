@@ -26,6 +26,7 @@ const hi: DeepPartial<Dict> = {
     forgotTitle: "पासवर्ड रीसेट करें", forgotBtn: "रीसेट लिंक भेजें", forgotSent: "अगर इस ईमेल से कोई खाता है, तो रीसेट लिंक भेज दिया गया है।",
     resetTitle: "नया पासवर्ड चुनें", resetBtn: "पासवर्ड अपडेट करें", resetDone: "पासवर्ड अपडेट हो गया। अब लॉग इन करें।",
     verifyTitle: "ईमेल सत्यापित करें",
+    verifyDone: "आपका ईमेल सत्यापित हो गया। ProofPath खुल रहा है…",
     verifyIntro: "हमने {email} पर 6 अंकों का कोड भेजा है। आगे बढ़ने के लिए उसे नीचे लिखें।",
     verifyNotSent: "बटन दबाएँ, हम {email} पर 6 अंकों का कोड भेजेंगे।",
     verifyCode: "6 अंकों का कोड",

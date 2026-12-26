@@ -231,3 +231,26 @@ def test_admin_created_from_the_command_line_is_verified(engine, mailbox, db, mo
     monkeypatch.setenv("ADMIN_PASSWORD", PW)
     assert main(["create-admin", "boss@example.com"]) == 0
     assert db.scalar(select(User)).email_verified_at <= utcnow() and mailbox.sent == []
+
+
+def test_message_has_the_headers_mail_servers_expect(monkeypatch):
+    from app.services import email
+
+    sent = []
+
+    class FakeSMTP:
+        def __init__(self, *_, **__): ...
+        def __enter__(self):
+            return self
+        def __exit__(self, *_): ...
+        def starttls(self, **_): ...
+        def send_message(self, msg):
+            sent.append(msg)
+
+    monkeypatch.setattr(email.smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setenv("SMTP_HOST", "smtp.test")
+    monkeypatch.setenv("SMTP_FROM", "ProofPath AI <sender@gmail.com>")
+    get_settings.cache_clear()
+    ok = email.send_email("a@example.com", "Hi", "Body")
+    get_settings.cache_clear()
+    assert ok and sent[0]["Date"] and sent[0]["Message-ID"].endswith("@gmail.com>") and sent[0]["To"] == "a@example.com"
