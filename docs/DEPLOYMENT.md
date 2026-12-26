@@ -64,7 +64,7 @@ Two Vercel projects from the same repository, plus two Vercel Marketplace / Stor
 | Background jobs | A daily Vercel Cron Job calls `GET /api/internal/jobs/run` with `Authorization: Bearer $CRON_SECRET` (Hobby allows one run per day; user actions never wait on jobs) |
 | Database | Neon Postgres (free) from the Vercel Marketplace; pgvector is enabled by the first migration |
 | Uploads | A **private** Vercel Blob store; files are streamed to their owner by the API after its ownership check |
-| Migrations and reference data | `backend/vercel_build.py` runs on every deployment: `alembic upgrade head`, `seed`, `reindex`, optional demo account and admin |
+| Migrations and reference data | `backend/vercel_build.py` runs on every production deployment (previews skip it, so they cannot change the live database): `alembic upgrade head`, `seed`, `reindex`, optional demo account and admin |
 | Frontend | Next.js project, Root Directory `frontend`; `/api/*` is rewritten to the API project |
 
 Limits to know (checked against Vercel's docs in December 2026):
@@ -100,7 +100,7 @@ Limits to know (checked against Vercel's docs in December 2026):
    | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | optional: makes that account an admin on the next deploy; delete `ADMIN_PASSWORD` afterwards |
    | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GOOGLE_API_KEY` | optional; without them, labelled rule-based fallbacks are used |
    | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | optional, for GitHub evidence |
-   | `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | optional, for verification and reset e-mails |
+   | `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | turns on e-mail verification at sign-up and password-reset e-mails (see below); also `SMTP_PORT` if it is not 587 |
 
    Random values in Windows PowerShell (uses the system's cryptographic random generator):
    ```powershell
@@ -111,6 +111,11 @@ Limits to know (checked against Vercel's docs in December 2026):
    $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b).Replace('+','-').Replace('/','_')
    ```
    gives the 44-character `TOKEN_ENCRYPTION_KEY`.
+   **E-mail with a Gmail account:** turn on 2-Step Verification for that Google account, create an app password at
+   https://myaccount.google.com/apppasswords, then set `SMTP_HOST=smtp.gmail.com`, `SMTP_USERNAME=<address>`,
+   `SMTP_PASSWORD=<app password>` and `SMTP_FROM=ProofPath AI <address>`. Never use the normal Google password. Gmail
+   limits how many e-mails can be sent per day, so use a dedicated e-mail service for many users. As soon as
+   `SMTP_HOST` is set, everyone whose address is not verified yet must enter an e-mailed code, including existing users.
 4. Deploy. The build log should end with `vercel_build: database is up to date.` Then open
    `https://<api>.vercel.app/api/health/ready`: `database` should be `ok` and `vector_backend` `pgvector`.
 

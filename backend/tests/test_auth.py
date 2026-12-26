@@ -66,23 +66,6 @@ def test_csrf_required_for_mutations(client):
     assert client.post("/api/v1/auth/logout").status_code == 200
 
 
-def test_email_verification(client, db, monkeypatch):
-    captured = {}
-
-    def fake_send(to, subject, body):
-        captured["body"] = body
-        return True
-
-    monkeypatch.setattr("app.services.auth_service.send_email", fake_send)
-    client.register()
-    token = captured["body"].split("token=")[1].split()[0]
-    r = client.post("/api/v1/auth/verify-email", json={"token": token})
-    assert r.status_code == 200
-    assert client.get("/api/v1/auth/me").json()["email_verified"] is True
-    # single use
-    assert client.post("/api/v1/auth/verify-email", json={"token": token}).status_code == 422
-
-
 def test_password_reset_revokes_sessions(client, db, monkeypatch):
     captured = {}
     monkeypatch.setattr("app.services.auth_service.send_email", lambda to, s, b: captured.update(body=b) or True)

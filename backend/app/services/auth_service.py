@@ -1,4 +1,4 @@
-"""Registration, login, sessions, email verification and password reset."""
+"""Registration, login, sessions and password reset."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from app.core.security import (
 )
 from app.database.base import utcnow
 from app.models import AuthToken, Role, User, UserPreferences, UserProfile, UserRole, UserSession
+from app.services import email_verification
 from app.services.audit import audit
 from app.services.email import send_email
 
@@ -64,21 +65,24 @@ def get_user_by_email(db: Session, email: str) -> User | None:
     return db.scalar(select(User).where(User.email == email.lower().strip(), User.deleted_at.is_(None)))
 
 
-def register(db: Session, *, name: str, email: str, password: str, language: str = "en") -> User:
+def register(db: Session, *, name: str, email: str, password: str, language: str = "en", verified: bool = False) -> User:
     problems = validate_password_strength(password)
     if problems:
         raise ValidationFailed("Password is too weak", details={"password": problems})
     email = email.lower().strip()
     if db.scalar(select(User.id).where(User.email == email)):
         raise ConflictError("An account with this email already exists", code="email_taken")
-    user = User(name=name.strip(), email=email, password_hash=hash_password(password))
+    if get_settings().email_configured and not verified:
+        email_verification.check_domain_accepts_email(email)
+    user = User(name=name.strip(), email=email, password_hash=hash_password(password),
+                email_verified_at=utcnow() if verified else None)
     db.add(user)
     db.flush()
     db.add(UserProfile(user_id=user.id))
     db.add(UserPreferences(user_id=user.id, ui_language=language, explanation_language=language))
     grant_role(db, user, "learner")
     audit(db, "auth.register", actor_id=user.id, target_type="user", target_id=user.id)
-    send_verification_email(db, user)
+    email_verification.send_code_if_needed(db, user)
     return user
 
 
@@ -96,6 +100,7 @@ def authenticate(db: Session, email: str, password: str) -> User:
     if needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
     user.last_login_at = utcnow()
+    email_verification.send_code_if_needed(db, user)
     return user
 
 
@@ -175,24 +180,6 @@ def _consume_token(db: Session, token: str, purpose: str) -> User:
     return user
 
 
-def send_verification_email(db: Session, user: User) -> bool:
-    token = _issue_token(db, user, "verify_email", timedelta(hours=48))
-    link = f"{get_settings().frontend_url}/verify-email?token={token}"
-    return send_email(
-        user.email,
-        "Verify your ProofPath AI email",
-        f"Hello {user.name},\n\nConfirm your email address by opening this link:\n{link}\n\n"
-        "If you did not create an account you can ignore this message.",
-    )
-
-
-def verify_email(db: Session, token: str) -> User:
-    user = _consume_token(db, token, "verify_email")
-    user.email_verified_at = utcnow()
-    audit(db, "auth.email_verified", actor_id=user.id, target_type="user", target_id=user.id)
-    return user
-
-
 def request_password_reset(db: Session, email: str) -> None:
     user = get_user_by_email(db, email)
     if user is None:
@@ -214,6 +201,7 @@ def reset_password(db: Session, token: str, new_password: str) -> User:
         raise ValidationFailed("Password is too weak", details={"password": problems})
     user = _consume_token(db, token, "reset_password")
     user.password_hash = hash_password(new_password)
+    email_verification.mark_verified(db, user)  # the reset link was opened from this inbox
     revoke_all_sessions(db, user.id)
     audit(db, "auth.password_reset", actor_id=user.id, target_type="user", target_id=user.id)
     return user

@@ -6,7 +6,7 @@ Brings the database up to date so no terminal is needed:
 3. index curated resources for retrieval;
 4. if DEMO_MODE=true, create or refresh the labelled demo account;
 5. if ADMIN_EMAIL and ADMIN_PASSWORD are set, make that account an admin (remove ADMIN_PASSWORD afterwards).
-Without DATABASE_URL it skips the database steps and says so; the deployment's /api/health/ready will show it.
+Preview deployments skip all of this. Without DATABASE_URL it skips the database steps and says so; the deployment's /api/health/ready will show it.
 """
 
 from __future__ import annotations
@@ -19,6 +19,10 @@ import sys
 def main() -> int:
     if not os.environ.get("DATABASE_URL"):
         print("vercel_build: DATABASE_URL is not set, skipping migrations and seeding.")
+        return 0
+    if os.environ.get("VERCEL_ENV") == "preview":
+        # Previews of unmerged branches may share the live database, so they must not change it.
+        print("vercel_build: preview deployment, skipping migrations and seeding.")
         return 0
     env = dict(os.environ)
     if env.get("DATABASE_URL_UNPOOLED"):

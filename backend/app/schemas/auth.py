@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import unicodedata
 import uuid
 from datetime import datetime
 
@@ -38,8 +39,23 @@ class EmailRequest(BaseModel):
     email: EmailStr
 
 
-class TokenRequest(BaseModel):
-    token: str = Field(min_length=10, max_length=200)
+class VerifyEmailRequest(BaseModel):
+    code: str = Field(max_length=40)
+
+    @field_validator("code")
+    @classmethod
+    def _code(cls, v: str) -> str:
+        # Accept pasted spaces and dashes, and digits typed on Arabic, Urdu or Hindi keyboards.
+        digits = "".join(str(unicodedata.decimal(c)) for c in v if c.isdecimal())
+        if len(digits) != 6 or any(not (c.isdecimal() or c.isspace() or c == "-") for c in v):
+            raise ValueError("Enter the 6-digit code from the email")
+        return digits
+
+
+class EmailVerificationStatus(BaseModel):
+    required: bool
+    code_sent: bool
+    resend_in_seconds: int
 
 
 class ResetPasswordRequest(BaseModel):
@@ -57,6 +73,7 @@ class UserOut(ORMModel):
     email: str
     name: str
     email_verified: bool
+    email_verification_required: bool = False
     roles: list[str]
     is_demo: bool
     onboarding_completed: bool
@@ -77,4 +94,3 @@ class SessionOut(ORMModel):
 class AuthResponse(BaseModel):
     user: UserOut
     csrf_token: str
-    email_verification_required: bool = False

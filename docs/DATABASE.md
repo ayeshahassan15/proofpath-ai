@@ -29,7 +29,7 @@ python -m app.cli seed      # reference data: tracks, skills, prerequisites, cha
   cascades to their data.
 - Soft delete (`deleted_at`) on evidence, portfolio projects, learning paths, profile items and documents, so history
   survives everyday edits. Account deletion is a hard delete: the user row is removed and their data cascades with it.
-- Secrets are never stored in plain text: session, reset, verification and share-link tokens are stored as hashes;
+- Secrets are never stored in plain text: session and share-link tokens, reset tokens and e-mail codes are stored as hashes;
   GitHub tokens are encrypted with Fernet.
 - `skill_evidence` is append-only by design: a skill's status is always recomputed from its evidence rows.
 - `challenges.hidden` holds reference answers, hidden tests and expected SQL rows. The API never returns it to learners.

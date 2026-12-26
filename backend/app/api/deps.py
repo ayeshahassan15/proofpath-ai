@@ -13,7 +13,7 @@ from app.core.exceptions import ForbiddenError, UnauthorizedError
 from app.core.security import constant_time_equals
 from app.database.session import get_db
 from app.models import User, UserSession
-from app.services import auth_service
+from app.services import auth_service, email_verification
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
@@ -49,12 +49,20 @@ def get_current_user_optional(request: Request, db: Session = Depends(get_db)) -
     return CurrentUser(user=user, session=session)
 
 
-def get_current_user(
+def get_session_user(
     request: Request, current: CurrentUser | None = Depends(get_current_user_optional)
 ) -> CurrentUser:
+    """Signed in, email possibly not confirmed yet. Only for the account endpoints needed to get there."""
     if current is None:
         raise UnauthorizedError("Authentication required")
     _check_csrf(request)
+    return current
+
+
+def get_current_user(current: CurrentUser = Depends(get_session_user)) -> CurrentUser:
+    """The default for every endpoint: signed in, and email confirmed when the server can send email."""
+    if email_verification.is_required(current.user):
+        raise ForbiddenError("Please confirm your email address first", code="email_not_verified")
     return current
 
 

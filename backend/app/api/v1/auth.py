@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import CurrentUser, get_current_user, get_current_user_optional, require_non_demo
+from app.api.deps import CurrentUser, get_current_user_optional, get_session_user, require_non_demo
 from app.core.config import get_settings
 from app.core.exceptions import NotFoundError
 from app.core.rate_limit import client_ip, limit_by_ip
@@ -17,15 +17,16 @@ from app.schemas.auth import (
     AuthResponse,
     ChangePasswordRequest,
     EmailRequest,
+    EmailVerificationStatus,
     LoginRequest,
     RegisterRequest,
     ResetPasswordRequest,
     SessionOut,
-    TokenRequest,
     UserOut,
+    VerifyEmailRequest,
 )
 from app.schemas.common import Message
-from app.services import auth_service
+from app.services import auth_service, email_verification
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -37,6 +38,7 @@ def user_out(user: User) -> UserOut:
         email=user.email,
         name=user.name,
         email_verified=user.email_verified_at is not None,
+        email_verification_required=email_verification.is_required(user),
         roles=user.role_names,
         is_demo=user.is_demo,
         onboarding_completed=user.onboarding_completed_at is not None,
@@ -79,9 +81,7 @@ def register(body: RegisterRequest, request: Request, response: Response, db: Se
     db.commit()
     db.refresh(user)
     csrf = _set_auth_cookies(response, issued.token)
-    return AuthResponse(
-        user=user_out(user), csrf_token=csrf, email_verification_required=get_settings().email_configured
-    )
+    return AuthResponse(user=user_out(user), csrf_token=csrf)
 
 
 @router.post("/login", response_model=AuthResponse)
@@ -116,7 +116,7 @@ def demo_login(request: Request, response: Response, db: Session = Depends(get_d
 
 
 @router.post("/logout", response_model=Message)
-def logout(response: Response, current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+def logout(response: Response, current: CurrentUser = Depends(get_session_user), db: Session = Depends(get_db)):
     auth_service.revoke_session(db, current.session.id, current.user.id)
     db.commit()
     _clear_auth_cookies(response)
@@ -124,7 +124,7 @@ def logout(response: Response, current: CurrentUser = Depends(get_current_user),
 
 
 @router.get("/me", response_model=UserOut)
-def me(current: CurrentUser = Depends(get_current_user)):
+def me(current: CurrentUser = Depends(get_session_user)):
     return user_out(current.user)
 
 
@@ -134,19 +134,34 @@ def session_status(current: CurrentUser | None = Depends(get_current_user_option
     return {"authenticated": current is not None, "user": user_out(current.user) if current else None}
 
 
+@router.get("/email-verification", response_model=EmailVerificationStatus)
+def email_verification_status(current: CurrentUser = Depends(get_session_user), db: Session = Depends(get_db)):
+    st = email_verification.status(db, current.user)
+    return EmailVerificationStatus(
+        required=st.required, code_sent=st.code_sent, resend_in_seconds=st.resend_in_seconds
+    )
+
+
 @router.post("/verify-email", response_model=Message)
-def verify_email(body: TokenRequest, db: Session = Depends(get_db)):
-    auth_service.verify_email(db, body.token)
+def verify_email(
+    body: VerifyEmailRequest, request: Request, current: CurrentUser = Depends(get_session_user), db: Session = Depends(get_db)
+):
+    limit_by_ip(request, "auth:verify", get_settings().rate_limit_auth)
+    email_verification.confirm_code(db, current.user, body.code)
     db.commit()
     return Message(message="Email verified")
 
 
 @router.post("/resend-verification", response_model=Message)
-def resend_verification(request: Request, current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
-    limit_by_ip(request, "auth:resend", 3)
-    sent = auth_service.send_verification_email(db, current.user)
+def resend_verification(request: Request, current: CurrentUser = Depends(get_session_user), db: Session = Depends(get_db)):
+    limit_by_ip(request, "auth:resend", get_settings().rate_limit_auth)
+    if current.user.email_verified_at is not None:
+        return Message(message="Email already verified")
+    if not get_settings().email_configured:
+        return Message(message="Email delivery is not configured on this server")
+    email_verification.send_code(db, current.user)
     db.commit()
-    return Message(message="Verification email sent" if sent else "Email delivery is not configured on this server")
+    return Message(message="Verification code sent")
 
 
 @router.post("/forgot-password", response_model=Message)
@@ -175,7 +190,7 @@ def change_password(
 
 
 @router.get("/sessions", response_model=list[SessionOut])
-def list_sessions(current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+def list_sessions(current: CurrentUser = Depends(get_session_user), db: Session = Depends(get_db)):
     rows = db.scalars(
         select(UserSession)
         .where(UserSession.user_id == current.user.id, UserSession.revoked_at.is_(None))
@@ -187,7 +202,7 @@ def list_sessions(current: CurrentUser = Depends(get_current_user), db: Session 
 
 
 @router.delete("/sessions/{session_id}", response_model=Message)
-def revoke_session(session_id: uuid.UUID, current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+def revoke_session(session_id: uuid.UUID, current: CurrentUser = Depends(get_session_user), db: Session = Depends(get_db)):
     if not auth_service.revoke_session(db, session_id, current.user.id):
         raise NotFoundError("Session not found")
     db.commit()
@@ -195,7 +210,7 @@ def revoke_session(session_id: uuid.UUID, current: CurrentUser = Depends(get_cur
 
 
 @router.post("/sessions/revoke-others", response_model=Message)
-def revoke_others(current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+def revoke_others(current: CurrentUser = Depends(get_session_user), db: Session = Depends(get_db)):
     n = auth_service.revoke_all_sessions(db, current.user.id, except_id=current.session.id)
     db.commit()
     return Message(message=f"Signed out of {n} other session(s)")

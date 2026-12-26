@@ -65,8 +65,8 @@ It is not a certification or a compliance statement; no GDPR or other legal comp
 
 - No Content-Security-Policy yet (the inline boot script needs a nonce or hash first).
 - No multi-factor authentication.
-- Without SMTP settings, verification and password-reset e-mails are only written to the development log (and not
-  sent at all in production). Configure `SMTP_*` before launch.
+- Without SMTP settings, new accounts are **not** asked to verify their e-mail, and password-reset e-mails are not sent.
+  Configure `SMTP_*` before launch; `/api/health/ready` shows `"email": "configured"` once it is active.
 - In-process rate limiting does not work across several instances; configure `REDIS_URL` in production.
 - No external penetration test has been done.
 - The hardened sandbox container has not been run on this machine (no Docker); it must be tested on the deployment
