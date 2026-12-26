@@ -23,6 +23,9 @@ It is not a certification or a compliance statement; no GDPR or other legal comp
 - Users can export all their data as JSON and delete their account (files and personal records are removed).
 - Career passports are private by default. Share links are random, revocable and stored hashed; the public view hides
   e-mail and private repositories.
+- Link previews (LinkedIn, WhatsApp) of a public passport contain only the name, headline, target role and proven
+  skills that are not hidden. Share links and passports that are not public get a preview without personal details.
+  Social apps keep their own copy of a preview, so an old post can still show it after a passport is made private.
 
 **Untrusted content and AI**
 - Resume text, repository content, retrieved documents and learner answers are treated as untrusted data and kept in

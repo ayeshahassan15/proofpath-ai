@@ -2,3 +2,14 @@ User-agent: *
 Disallow: /app/
 Disallow: /passport/shared/
 Disallow: /api/
+
+# These only fetch a link that somebody posted, to show its preview. Share links have a preview without personal
+# details and are marked "noindex".
+User-agent: LinkedInBot
+User-agent: facebookexternalhit
+User-agent: WhatsApp
+User-agent: Twitterbot
+User-agent: Slackbot
+User-agent: Discordbot
+Disallow: /app/
+Disallow: /api/

@@ -79,3 +79,10 @@ def shared(token: str, request: Request, db: Session = Depends(get_db)):
 def public(slug: str, request: Request, db: Session = Depends(get_db)):
     limit_by_ip(request, "passport:view", 60)
     return passport_service.view_public(db, slug)
+
+
+@router.get("/public/passport/{slug}/preview")
+def public_preview(slug: str, request: Request, db: Session = Depends(get_db)):
+    # Called by the web server for every visitor, so many people can share one IP address here.
+    limit_by_ip(request, "passport:preview", 600)
+    return passport_service.preview_public(db, slug)

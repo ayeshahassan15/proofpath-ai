@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Printer } from "lucide-react";
 import { useEffect, useState } from "react";
+import { PassportQr } from "@/components/passport/passport-qr";
 import { PassportView, type PassportData } from "@/components/passport/passport-view";
 import { Badge, Button, Card, CardTitle, ErrorState, Field, InlineError, Input, Loading, Notice, PageHeader, Select, Textarea } from "@/components/ui";
 import { del, get, patch, post } from "@/lib/api";
@@ -18,8 +19,9 @@ export default function PassportPage() {
   const q = useQuery({ queryKey: ["passport"], queryFn: () => get<{ settings: Settings; view: PassportData }>("/passport") });
   const links = useQuery({ queryKey: ["passport-links"], queryFn: () => get<{ items: Link[] }>("/passport/links") });
   const [s, setS] = useState<Settings | null>(null);
+  // Fill the form once; later reloads (for example after creating a link) must not undo changes that are not saved yet.
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { if (q.data) setS(q.data.settings); }, [q.data]);
+  useEffect(() => { if (q.data) setS((cur) => cur ?? q.data.settings); }, [q.data]);
   const save = useMutation({
     mutationFn: () => patch("/passport", { visibility: s!.visibility, headline: s!.headline || null, summary: s!.summary || null, sections: s!.sections, hidden_skill_ids: s!.hidden_skill_ids }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["passport"] }),
@@ -30,14 +32,19 @@ export default function PassportPage() {
   const [copied, setCopied] = useState(false);
   const create = useMutation({
     mutationFn: () => post<{ path: string }>("/passport/links", { label: label || null, expires_days: days }),
-    onSuccess: (r) => { setNewLink(`${window.location.origin}${r.path}`); setCopied(false); setLabel(""); qc.invalidateQueries({ queryKey: ["passport-links"] }); qc.invalidateQueries({ queryKey: ["passport"] }); },
+    onSuccess: (r) => { setNewLink(`${window.location.origin}${r.path}`); setCopied(false); setLabel("");
+      // The server opens a private passport for share links; show that in the form too.
+      setS((cur) => cur && cur.visibility === "private" ? { ...cur, visibility: "link" } : cur);
+      qc.invalidateQueries({ queryKey: ["passport-links"] }); qc.invalidateQueries({ queryKey: ["passport"] }); },
   });
   const revoke = useMutation({ mutationFn: (id: string) => del(`/passport/links/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: ["passport-links"] }) });
 
   if (q.isLoading || !s) return <Loading />;
   if (q.error) return <ErrorState error={q.error} />;
   const view = q.data!.view;
-  const publicUrl = s.public_slug && typeof window !== "undefined" ? `${window.location.origin}/passport/${s.public_slug}` : null;
+  // From the saved settings, not the form: the page only opens once "Public page" is saved.
+  const saved = q.data!.settings;
+  const publicUrl = saved.visibility === "public" && saved.public_slug && typeof window !== "undefined" ? `${window.location.origin}/passport/${saved.public_slug}` : null;
   const copy = async (text: string) => { await navigator.clipboard.writeText(text); setCopied(true); };
 
   return (
@@ -57,7 +64,12 @@ export default function PassportPage() {
                   </Select>
                 )}
               </Field>
-              {s.visibility === "public" && publicUrl && <p className="text-sm">{t("passport.publicUrl")}: <a href={publicUrl} className="text-brand underline" dir="ltr">{publicUrl}</a></p>}
+              {publicUrl ? (
+                <>
+                  <p className="text-sm">{t("passport.publicUrl")}: <a href={publicUrl} className="break-all text-brand underline" dir="ltr">{publicUrl}</a></p>
+                  <PassportQr url={publicUrl} title={t("passport.qrTitle")} help={t("passport.qrHelp")} />
+                </>
+              ) : <p className="text-sm text-muted">{t("passport.qrNeedsPublic")}</p>}
               <Field label={t("passport.headline")} optional>{(id) => <Input id={id} value={s.headline ?? ""} onChange={(e) => setS({ ...s, headline: e.target.value })} />}</Field>
               <Field label={t("passport.summary")} optional>{(id) => <Textarea id={id} value={s.summary ?? ""} onChange={(e) => setS({ ...s, summary: e.target.value })} />}</Field>
               <fieldset>
@@ -104,6 +116,7 @@ export default function PassportPage() {
                   <Input readOnly value={newLink} dir="ltr" aria-label={t("passport.links")} onFocus={(e) => e.currentTarget.select()} />
                   <Button variant="secondary" onClick={() => copy(newLink)}><Copy className="size-4" aria-hidden />{copied ? t("passport.copied") : t("passport.copy")}</Button>
                 </div>
+                <PassportQr url={newLink} title={t("passport.qrLinkTitle")} help={t("passport.qrLinkHelp")} />
               </div>
             )}
             <ul className="mt-4 divide-y divide-border text-sm">

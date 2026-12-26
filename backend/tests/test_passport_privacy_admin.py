@@ -1,6 +1,8 @@
+import uuid
+
 from sqlalchemy import select
 
-from app.models import AuditLog, Role, User, UserRole
+from app.models import AuditLog, Role, User, UserRole, UserSkill
 
 
 def setup_user(client, email="ada@example.com"):
@@ -59,6 +61,32 @@ def test_public_passport_hides_hidden_skills_and_sections(client, make_client):
     assert "assessments" not in pub
     client.patch("/api/v1/passport", json={"visibility": "private"})
     assert make_client().get(f"/api/v1/public/passport/{slug}").status_code == 404
+
+
+def test_link_preview_only_contains_what_the_owner_made_public(client, make_client, db):
+    setup_user(client)
+    for slug in ("sql", "python", "excel"):
+        client.put(f"/api/v1/me/skills/{slug}/self-report", json={"level": 2})
+    skills = {s["slug"]: s for s in client.get("/api/v1/passport").json()["view"]["skills"]}
+    for slug in ("sql", "python"):  # excel stays self-reported, so it is not "proven"
+        db.scalar(select(UserSkill).where(UserSkill.skill_id == uuid.UUID(skills[slug]["skill_id"]))).status = \
+            "demonstrated"
+    db.commit()
+    anon = make_client()
+
+    def preview(**changes):
+        pub = client.patch("/api/v1/passport", json=changes).json()["settings"]["public_slug"]
+        return anon.get(f"/api/v1/public/passport/{pub}/preview")
+
+    r = preview(visibility="public", headline="Junior analyst", summary="Private story",
+                hidden_skill_ids=[skills["sql"]["skill_id"]],
+                sections={"email": True, "country": True})
+    assert r.json() == {"name": "Ada Learner", "headline": "Junior analyst", "target_role": "Data Analyst",
+                        "is_demo": False, "proven_skills": [skills["python"]["name"]]}
+    assert preview(sections={"skills": False}).json()["proven_skills"] == []
+    for visibility in ("link", "private"):
+        assert preview(visibility=visibility).status_code == 404
+    assert anon.get("/api/v1/public/passport/nobody-000000/preview").status_code == 404
 
 
 # ------------------------------------------------------------------ dashboard & strategist
