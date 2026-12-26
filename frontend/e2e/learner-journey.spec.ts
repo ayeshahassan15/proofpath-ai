@@ -25,8 +25,8 @@ test("learner journey: sign up to shareable passport", async ({ page, browser })
     await next.click(); // empty answers keep the learner on this step
     await expect(page.getByText("Please fill this in")).toHaveCount(4);
     await expect(page.getByLabel("Country")).toBeFocused();
-    await page.getByLabel("Country").fill("Pakistan");
-    await page.getByLabel("Education level").fill("Bachelor's degree");
+    await page.getByLabel("Country").selectOption("Pakistan");
+    await page.getByLabel("Education level").selectOption("Bachelor's degree");
     await page.getByLabel("Current occupation").fill("Student");
     await page.getByLabel("Career objective").fill("Get my first job as a data analyst");
     await next.click();

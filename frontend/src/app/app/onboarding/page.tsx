@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
+import { CountrySelect, EducationSelect } from "@/components/profile-selects";
 import { Button, Card, Field, InlineError, Input, Loading, Select, Textarea, cx } from "@/components/ui";
 import { get, post } from "@/lib/api";
 import { useSession } from "@/lib/auth";
@@ -80,13 +81,12 @@ export default function OnboardingPage() {
   const stepOk = [!!f.target_track, !ABOUT.some(blank), skillsOk, hoursOk && stylesOk][step];
   const fieldError = (k: (typeof ABOUT)[number]) => (showErrors && blank(k) ? t("onboarding.fieldRequired") : undefined);
 
-  const about = (k: (typeof ABOUT)[number], maxLength: number, describedBy?: string) => ({
+  const about = (k: (typeof ABOUT)[number], describedBy?: string) => ({
     required: true,
-    maxLength,
     value: f[k],
     "aria-describedby": describedBy,
     "aria-invalid": !!fieldError(k) || undefined,
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value }),
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value }),
   });
 
   const go = (to: number) => {
@@ -143,13 +143,13 @@ export default function OnboardingPage() {
               <p className="text-sm text-muted">{t("onboarding.allRequired")}</p>
             </div>
             <Field label={t("auth.name")} error={fieldError("name")}>
-              {(id, d) => <Input id={id} {...about("name", 120, d)} />}
+              {(id, d) => <Input id={id} maxLength={120} {...about("name", d)} />}
             </Field>
             <Field label={t("onboarding.country")} error={fieldError("country")}>
-              {(id, d) => <Input id={id} {...about("country", 80, d)} />}
+              {(id, d) => <CountrySelect id={id} {...about("country", d)} />}
             </Field>
             <Field label={t("onboarding.education")} error={fieldError("education_level")}>
-              {(id, d) => <Input id={id} {...about("education_level", 80, d)} />}
+              {(id, d) => <EducationSelect id={id} {...about("education_level", d)} />}
             </Field>
             <Field label={t("onboarding.experience")}>
               {(id) => (
@@ -163,11 +163,11 @@ export default function OnboardingPage() {
               )}
             </Field>
             <Field label={t("onboarding.occupation")} hint={t("onboarding.occupationHint")} error={fieldError("current_occupation")}>
-              {(id, d) => <Input id={id} {...about("current_occupation", 120, d)} />}
+              {(id, d) => <Input id={id} maxLength={120} {...about("current_occupation", d)} />}
             </Field>
             <div className="sm:col-span-2">
               <Field label={t("onboarding.objective")} error={fieldError("career_objective")}>
-                {(id, d) => <Textarea id={id} {...about("career_objective", 2000, d)} />}
+                {(id, d) => <Textarea id={id} maxLength={2000} {...about("career_objective", d)} />}
               </Field>
             </div>
           </div>
