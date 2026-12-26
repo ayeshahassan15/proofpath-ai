@@ -7,7 +7,8 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 ChallengeType = Literal[
-    "mcq", "short_answer", "code", "sql", "debugging", "dataset_analysis", "scenario", "project", "explanation", "file"
+    "mcq", "short_answer", "code", "sql", "debugging", "dataset_analysis", "scenario", "project", "explanation", "file",
+    "quiz",
 ]
 Method = Literal["tests", "exact", "ai", "static"]
 
@@ -15,6 +16,16 @@ Method = Literal["tests", "exact", "ai", "static"]
 class Option(BaseModel):
     id: str
     text: str
+
+
+class QuizQuestion(BaseModel):
+    """One question of a quiz. The right option and its explanation are kept in HiddenSpec."""
+
+    id: str
+    topic: str
+    text: str
+    code: str | None = None
+    options: list[Option]
 
 
 class ChallengeFile(BaseModel):
@@ -44,6 +55,8 @@ class HiddenTest(BaseModel):
 class HiddenSpec(BaseModel):
     reference_answer: str = ""
     correct_option: str | None = None
+    answers: dict[str, str] = {}  # quiz: question id -> right option id
+    explanations: dict[str, str] = {}  # quiz: question id -> why, shown only after passing
     tests: list[HiddenTest] = []
     sql_setup: str | None = None
     reference_sql: str | None = None
@@ -65,6 +78,7 @@ class ChallengeSpec(BaseModel):
     starter_code: str | None = None
     language: Literal["python", "sql"] | None = None
     options: list[Option] = []
+    questions: list[QuizQuestion] = []
     files: list[ChallengeFile] = []
     deliverables: list[str] = []
     time_estimate_minutes: int = Field(default=20, ge=2, le=600)
@@ -84,6 +98,16 @@ class ChallengeSpec(BaseModel):
             ids = {o.id for o in self.options}
             if len(self.options) < 2 or self.hidden.correct_option not in ids:
                 raise ValueError("mcq needs >=2 options and a correct_option among them")
+        if t == "quiz":
+            qids = [x.id for x in self.questions]
+            if len(qids) < 5 or len(set(qids)) != len(qids):
+                raise ValueError("a quiz needs at least 5 questions with unique ids")
+            if set(self.hidden.answers) != set(qids) or set(self.hidden.explanations) != set(qids):
+                raise ValueError("a quiz needs one answer and one explanation per question")
+            for x in self.questions:
+                oids = [o.id for o in x.options]
+                if len(oids) < 3 or len(set(oids)) != len(oids) or self.hidden.answers[x.id] not in oids:
+                    raise ValueError(f"question {x.id} needs >=3 unique options and an answer among them")
         if t in ("code", "debugging") and self.language == "python" and not self.hidden.tests:
             raise ValueError("python code challenges need hidden tests")
         if t == "sql" and not (self.hidden.sql_setup and (self.hidden.reference_sql or self.hidden.expected_rows)):

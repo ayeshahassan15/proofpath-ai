@@ -79,7 +79,7 @@ const hi: DeepPartial<Dict> = {
     mistakes: "गलतियाँ", nextSteps: "अगले कदम", expected: "एक अच्छे उत्तर में क्या होता है", evaluator: "मूल्यांकनकर्ता",
     tryAgain: "फिर से कोशिश करें", history: "इतिहास", nextDifficulty: "सुझाई गई अगली कठिनाई: {n}", aiGenerated: "एआई द्वारा बनाया",
     curated: "चुना हुआ", submitting: "आपका उत्तर जाँचा जा रहा है…", sandboxNote: "कोड अलग सैंडबॉक्स में चलता है, मुख्य सर्वर पर कभी नहीं।",
-    langNote: "आप किसी भी भाषा में उत्तर दे सकते हैं। व्याकरण आपके स्कोर को प्रभावित नहीं करता।", type_mcq: "बहुविकल्पीय",
+    langNote: "आप किसी भी भाषा में उत्तर दे सकते हैं। व्याकरण आपके स्कोर को प्रभावित नहीं करता।", type_quiz: "क्विज़", type_mcq: "बहुविकल्पीय",
     type_short_answer: "छोटा उत्तर", type_code: "कोडिंग", type_sql: "SQL", type_debugging: "त्रुटि सुधार",
     type_dataset_analysis: "डेटा विश्लेषण", type_scenario: "परिदृश्य", type_explanation: "व्याख्या", type_project: "प्रोजेक्ट" },
   learning: { title: "सीखने की योजना", generate: "मेरी योजना बनाएँ", regenerate: "योजना फिर से बनाएँ", weeks: "{n} सप्ताह",

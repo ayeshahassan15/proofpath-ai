@@ -18,7 +18,7 @@ export default function Workspace() {
   const router = useRouter();
   const q = useQuery({ queryKey: ["challenge", id], queryFn: () => get<Challenge>(`/challenges/${id}`) });
   const [attempt, setAttempt] = useState<string | null>(null);
-  const [answer, setAnswer] = useState({ answer_text: "", code: "", selected_option: "" });
+  const [answer, setAnswer] = useState({ answer_text: "", code: "", selected_option: "", answers: {} as Record<string, string> });
   const [hints, setHints] = useState<string[]>([]);
   const start = useMutation({
     mutationFn: () => post<{ attempt_id: string }>(`/challenges/${id}/attempts`),
@@ -28,7 +28,8 @@ export default function Workspace() {
   const submit = useMutation({
     mutationFn: () =>
       post(`/attempts/${attempt}/submit`, {
-        answer_text: answer.answer_text || null, code: answer.code || null, selected_option: answer.selected_option || null, answer_language: locale,
+        answer_text: answer.answer_text || null, code: answer.code || null, selected_option: answer.selected_option || null,
+        answers: q.data?.challenge_type === "quiz" ? answer.answers : null, answer_language: locale,
       }),
     onSuccess: () => router.push(`/app/assessments/attempts/${attempt}`),
   });
@@ -38,7 +39,8 @@ export default function Workspace() {
   const c = q.data!;
   const isCode = CODE.includes(c.challenge_type);
   const isWritten = WRITTEN.includes(c.challenge_type);
-  const canSubmit = c.challenge_type === "mcq" ? !!answer.selected_option : isCode ? !!answer.code.trim() : !!answer.answer_text.trim();
+  const isQuiz = c.challenge_type === "quiz";
+  const canSubmit = isQuiz ? c.options.every((x) => answer.answers[x.id]) : c.challenge_type === "mcq" ? !!answer.selected_option : isCode ? !!answer.code.trim() : !!answer.answer_text.trim();
 
   return (
     <>
@@ -51,7 +53,7 @@ export default function Workspace() {
         {c.time_estimate_minutes && <span className="text-xs text-muted">{t("assess.timeEstimate", { n: c.time_estimate_minutes })}</span>}
       </div>
       <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-2">
+        <Card className="min-w-0 lg:col-span-2">
           <CardTitle>{t("assess.instructions")}</CardTitle>
           {c.learning_objective && <p className="mb-2 text-sm text-muted">{c.learning_objective}</p>}
           <Prose text={c.instructions} />
@@ -70,7 +72,7 @@ export default function Workspace() {
           <ul className="space-y-1 text-sm">{c.rubric.map((r) => <li key={r.criterion}><b>{r.criterion}</b> ({Math.round(r.weight * 100)}%) — <span className="text-muted">{r.description}</span></li>)}</ul>
         </Card>
 
-        <Card className="lg:col-span-3">
+        <Card className="min-w-0 lg:col-span-3">
           {!attempt ? (
             <div className="flex flex-col items-start gap-3">
               {isCode && <Notice>{t("assess.sandboxNote")}</Notice>}
@@ -93,6 +95,20 @@ export default function Workspace() {
                   </div>
                 </fieldset>
               )}
+              {isQuiz && c.options.map((x, i) => (
+                <fieldset key={x.id} className="min-w-0 border-b border-border pb-5">
+                  <legend className="mb-2 text-sm font-medium">{i + 1}. {x.text}</legend>
+                  {x.code && <div className="mb-3"><CodeBlock>{x.code}</CodeBlock></div>}
+                  <div className="space-y-2">
+                    {x.options?.map((o) => (
+                      <label key={o.id} className={cx("flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm", answer.answers[x.id] === o.id ? "border-brand bg-brand-soft" : "border-border hover:border-brand")}>
+                        <input type="radio" name={x.id} value={o.id} checked={answer.answers[x.id] === o.id} onChange={() => setAnswer({ ...answer, answers: { ...answer.answers, [x.id]: o.id } })} className="mt-0.5" />
+                        <span className="min-w-0 break-words">{o.text}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
               {isCode && (
                 <label className="block">
                   <span className="mb-1 block text-sm font-medium">{t("assess.starter")} ({c.language ?? c.challenge_type})</span>

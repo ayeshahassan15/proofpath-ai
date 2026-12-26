@@ -83,7 +83,7 @@ const fr: DeepPartial<Dict> = {
     nextDifficulty: "Difficulté recommandée : {n}", aiGenerated: "Généré par IA", curated: "Sélectionné",
     submitting: "Notation en cours…", sandboxNote: "Le code s'exécute dans un bac à sable isolé, jamais sur le serveur principal.",
     langNote: "Vous pouvez répondre dans n'importe quelle langue. La grammaire n'affecte pas votre score.",
-    type_mcq: "QCM", type_short_answer: "Réponse courte", type_code: "Programmation", type_sql: "SQL", type_debugging: "Débogage",
+    type_quiz: "Quiz", type_mcq: "QCM", type_short_answer: "Réponse courte", type_code: "Programmation", type_sql: "SQL", type_debugging: "Débogage",
     type_dataset_analysis: "Analyse de données", type_scenario: "Scénario", type_explanation: "Explication", type_project: "Projet" },
   learning: { title: "Plan d'apprentissage", generate: "Générer mon plan", regenerate: "Régénérer le plan", weeks: "{n} semaines",
     hours: "{n} h", week: "Semaine {n}", milestone: "Étape", resources: "Ressources", exercises: "Pratique", checkpoint: "Point de contrôle",

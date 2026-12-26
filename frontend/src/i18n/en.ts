@@ -92,7 +92,7 @@ const en = {
     nextDifficulty: "Recommended next difficulty: {n}", aiGenerated: "AI-generated", curated: "Curated",
     submitting: "Grading your answer…", sandboxNote: "Code runs in an isolated sandbox, never on the main server.",
     langNote: "You can answer in any language. Grammar does not affect your score.",
-    type_mcq: "Multiple choice", type_short_answer: "Short answer", type_code: "Coding", type_sql: "SQL",
+    type_quiz: "Quiz", type_mcq: "Multiple choice", type_short_answer: "Short answer", type_code: "Coding", type_sql: "SQL",
     type_debugging: "Debugging", type_dataset_analysis: "Dataset analysis", type_scenario: "Scenario",
     type_explanation: "Explanation", type_project: "Project" },
   learning: { title: "Learning plan", generate: "Generate my plan", regenerate: "Regenerate plan", weeks: "{n} weeks",
