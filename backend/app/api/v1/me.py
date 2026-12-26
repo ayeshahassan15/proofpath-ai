@@ -12,6 +12,7 @@ from app.core.config import SUPPORTED_LANGUAGES, get_settings
 from app.core.exceptions import ValidationFailed
 from app.core.rate_limit import hit
 from app.database.session import get_db
+from app.llm.service import ai_status
 from app.services import dashboard_service, notification_service, privacy_service, strategist_service
 
 router = APIRouter(tags=["me"])
@@ -74,6 +75,11 @@ def strategist(body: Ask, current: CurrentUser = Depends(get_current_user), db: 
         raise ValidationFailed("Unsupported language")
     hit(f"strategist:{current.id}", 20, 3600)
     return strategist_service.ask(db, current.id, body.question, body.language)
+
+
+@router.get("/ai/status")
+def ai_availability(current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+    return ai_status(db, current.id)
 
 
 @router.get("/ai/gap-explanation")

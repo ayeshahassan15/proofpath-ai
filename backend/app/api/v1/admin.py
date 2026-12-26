@@ -259,7 +259,7 @@ def test_provider(name: Literal["anthropic", "openai", "gemini"], current: Curre
     try:
         res = complete_structured(db, CallContext(task="provider_test", user_id=current.id, prompt_version="test"),
                                   ProviderTestOut, system="Reply with ok=true and reply='pong'.", user="ping",
-                                  max_tokens=50, routes=[Route(name, model)])
+                                  max_tokens=500, routes=[Route(name, model)])
         ok, msg = bool(res.value.ok), f"{res.value.reply[:50]} ({int((time.perf_counter() - t0) * 1000)} ms)"
     except LLMError as exc:
         ok, msg = False, f"{type(exc).__name__}: {str(exc)[:200]}"
@@ -327,6 +327,7 @@ def prompt_versions(current: CurrentUser = Depends(Admin), db: Session = Depends
     from app.agents import (
         challenge_agent,
         evaluator_agent,
+        interview_agent,
         planner_agent,
         profile_agent,
         project_agent,
@@ -338,7 +339,9 @@ def prompt_versions(current: CurrentUser = Depends(Admin), db: Session = Depends
                "evaluator_feedback": evaluator_agent.PROMPT_VERSION_FEEDBACK,
                "planner": planner_agent.PROMPT_VERSION, "portfolio_design": project_agent.PROMPT_VERSION_DESIGN,
                "portfolio_eval": project_agent.PROMPT_VERSION_EVAL, "strategist": strategist_agent.PROMPT_VERSION,
-               "gap_explainer": strategist_agent.PROMPT_VERSION_GAP}
+               "gap_explainer": strategist_agent.PROMPT_VERSION_GAP,
+               "interview_questions": interview_agent.PROMPT_VERSION_QUESTIONS,
+               "interview_feedback": interview_agent.PROMPT_VERSION_FEEDBACK}
     notes = [{"id": str(p.id), "key": p.key, "version": p.version, "is_active": p.is_active, "notes": p.notes,
               "created_at": p.created_at.isoformat()} for p in db.scalars(select(PromptVersion)
                                                                           .order_by(PromptVersion.key,

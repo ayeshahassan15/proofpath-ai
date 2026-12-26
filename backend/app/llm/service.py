@@ -14,6 +14,7 @@ from app.core.config import get_settings
 from app.core.exceptions import AIProviderNotConfigured
 from app.core.logging import get_logger, log_event
 from app.database.base import utcnow
+from app.llm import free_plan
 from app.llm.base import LLMError, LLMInvalidOutput, LLMRequest, LLMResponse, Message, extract_json, strict_json_schema
 from app.llm.registry import Route, estimate_cost, get_provider, routes_for
 from app.models import LLMUsageLog
@@ -40,6 +41,7 @@ class CallContext:
     workflow_id: uuid.UUID | None = None
     prompt_version: str | None = None
     language: str = "en"
+    has_upload: bool = False  # the prompt contains text from an uploaded file
 
 
 @dataclass
@@ -115,6 +117,27 @@ def ensure_ai_available(task: str) -> list[Route]:
     return routes
 
 
+def _permitted(db: Session | None, ctx: CallContext, routes: list[Route]) -> list[Route]:
+    """Drop Gemini where its free plan may not be used; callers then fall back as if no AI were configured."""
+    if free_plan.active() and (ctx.has_upload or free_plan.country_block(db, ctx.user_id)):
+        routes = [r for r in routes if r.provider != "gemini"]
+        if not routes:
+            raise AIProviderNotConfigured("AI is not available for this request on the current AI plan.",
+                                          code="ai_not_permitted")
+    return routes
+
+
+def ai_status(db: Session, user_id: uuid.UUID, task: str = "assessment_feedback") -> dict:
+    """What the app tells the learner: is AI on for them, why not, and may the provider use what they type."""
+    routes = routes_for(task)
+    if not routes:
+        return {"available": False, "reason": "not_configured", "free_plan": False}
+    others = [r for r in routes if r.provider != "gemini"]
+    reason = None if others else free_plan.country_block(db, user_id)
+    uses_free = free_plan.active() and any(r.provider == "gemini" for r in routes)
+    return {"available": reason is None, "reason": reason, "free_plan": uses_free and reason is None}
+
+
 def complete_structured(
     db: Session | None,
     ctx: CallContext,
@@ -127,7 +150,7 @@ def complete_structured(
 ) -> StructuredResult:
     """Return a validated `schema` instance. Tries each route in order; on invalid output, one repair retry
     with the validation error is attempted on the same route before falling back."""
-    routes = routes or ensure_ai_available(ctx.task)
+    routes = routes or _permitted(db, ctx, ensure_ai_available(ctx.task))
     json_schema = strict_json_schema(schema)
     full_system = f"{system}\n\n{UNTRUSTED_NOTICE}\nRespond only with JSON that matches the provided schema."
     errors: list[str] = []
@@ -166,7 +189,7 @@ def complete_text(
     db: Session | None, ctx: CallContext, *, system: str, messages: list[Message], max_tokens: int = 2048,
     routes: list[Route] | None = None,
 ) -> tuple[LLMResponse, Route, float]:
-    routes = routes or ensure_ai_available(ctx.task)
+    routes = routes or _permitted(db, ctx, ensure_ai_available(ctx.task))
     full_system = f"{system}\n\n{UNTRUSTED_NOTICE}"
     errors = []
     for route in routes:

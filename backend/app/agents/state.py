@@ -10,6 +10,7 @@ class BaseState(TypedDict, total=False):
     workflow_id: str
     user_id: str | None
     language: str
+    has_upload: bool  # the content includes text from an uploaded file
     trace: Annotated[list[dict], operator.add]
     tokens_in: Annotated[int, operator.add]
     tokens_out: Annotated[int, operator.add]

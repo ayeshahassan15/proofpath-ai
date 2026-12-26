@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Bell, BookOpen, Briefcase, ClipboardCheck, Compass, FolderGit2, Gauge, GraduationCap, IdCard, LayoutDashboard,
-  LibraryBig, LogOut, Menu, MessagesSquare, Settings, Shield, Sparkles, User, X,
+  LibraryBig, LogOut, Menu, MessagesSquare, Mic, Settings, Shield, Sparkles, User, X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -28,6 +28,7 @@ const NAV: NavItem[] = [
   { href: "/app/projects", key: "nav.projects", icon: Briefcase },
   { href: "/app/github", key: "nav.github", icon: FolderGit2 },
   { href: "/app/strategist", key: "nav.strategist", icon: MessagesSquare },
+  { href: "/app/interviews", key: "nav.interview", icon: Mic },
   { href: "/app/passport", key: "nav.passport", icon: IdCard },
   { href: "/app/reviews", key: "nav.reviews", icon: BookOpen, role: "reviewer" },
   { href: "/app/admin", key: "nav.admin", icon: Shield, role: "admin" },

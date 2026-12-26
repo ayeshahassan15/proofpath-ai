@@ -158,7 +158,7 @@ export type AttemptResult = {
   passed: boolean | null;
   outcome: string | null;
   criteria: { criterion: string; score: number; weight: number; method?: string; notes?: string }[];
-  test_results: { name: string; passed: boolean; message?: string | null; hidden?: boolean }[];
+  test_results: { name: string; status: string; message?: string | null; hidden?: boolean }[];
   execution: Record<string, unknown> | null;
   confidence: number | null;
   evaluator: string | null;
@@ -275,3 +275,29 @@ export type Project = {
 };
 
 export type Notification = { id: string; kind: string; title: string; body: string | null; link: string | null; read: boolean; created_at: string };
+
+export type Interview = {
+  id: string;
+  status: "in_progress" | "answered" | "completed";
+  track: string | null;
+  language: string;
+  questions: { question: string; kind: "technical" | "scenario" | "behavioural"; skill: string | null }[];
+  answers: string[];
+  score: number | null;
+  feedback: {
+    summary: string;
+    reviews: { score: number; good: string; improve: string; better_answer: string }[];
+    next_steps: string[];
+  } | null;
+  generated_by: string;
+  is_mock: boolean;
+};
+
+export type AiStatus = { available: boolean; reason: "not_configured" | "country" | "no_country" | null; free_plan: boolean };
+
+export type InterviewOverview = {
+  ai: AiStatus;
+  track: string | null;
+  daily_limit: number;
+  items: { id: string; status: Interview["status"]; track: string | null; score: number | null; created_at: string }[];
+};

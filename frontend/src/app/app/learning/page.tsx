@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AiNotice } from "@/components/ai-notice";
 import { Badge, Button, Card, Empty, ErrorState, InlineError, Loading, PageHeader, Progress, SourceLabel } from "@/components/ui";
 import { get, post } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -23,6 +24,7 @@ export default function LearningPage() {
   return (
     <>
       <PageHeader title={t("learning.title")} actions={<Button onClick={() => gen.mutate()} loading={gen.isPending}>{items.length ? t("learning.regenerate") : t("learning.generate")}</Button>} />
+      <AiNotice className="mb-4" />
       <InlineError error={gen.error} />
       {items.length === 0 ? <Empty>{t("learning.noPlan")}</Empty> : (
         <ul className="grid gap-4 md:grid-cols-2">

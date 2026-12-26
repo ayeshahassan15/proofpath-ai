@@ -12,6 +12,7 @@ os.environ["SECRET_KEY"] = "test-secret-key-for-unit-tests-only"
 os.environ["RATE_LIMIT_AUTH"] = "10000"
 os.environ["ENABLE_MOCK_LLM"] = "true"  # tests opt in; development servers default to labelled rule-based fallbacks
 os.environ["RATE_LIMIT_AI"] = "10000"
+os.environ.pop("GEMINI_PLAN", None)
 os.environ["UPLOAD_DIR"] = os.path.join(tempfile.gettempdir(), "proofpath-test-uploads")
 for key in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "REDIS_URL", "SMTP_HOST",
             "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"):

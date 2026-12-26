@@ -7,6 +7,7 @@ from app.api.v1 import (
     careers,
     documents,
     github,
+    interviews,
     learning,
     me,
     passport,
@@ -17,5 +18,5 @@ from app.api.v1 import (
 
 api_router = APIRouter()
 for module in (auth, careers, profiles, skills, documents, assessments, github, learning, projects, passport, me,
-               admin):
+               interviews, admin):
     api_router.include_router(module.router)

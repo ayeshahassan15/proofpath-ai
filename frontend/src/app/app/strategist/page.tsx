@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Mic, MicOff, Send, Volume2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import { AiNotice } from "@/components/ai-notice";
 import { Badge, Button, Card, InlineError, PageHeader, Prose, SourceLabel, Textarea } from "@/components/ui";
 import { post } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -100,6 +101,7 @@ export default function StrategistPage() {
             {dict.listening && <Badge tone="bad">● REC</Badge>}
             {dict.error && <span className="text-xs text-bad">{dict.error}</span>}
           </div>
+          <AiNotice />
         </form>
       </Card>
     </>
